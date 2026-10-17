@@ -1,0 +1,34 @@
+{
+  "name": "tool-box",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "npx tsx test-accessibility.mjs && npx tsx test-providers.mjs && npx tsx test-image-replacer.mjs && npx tsx test-move-element.mjs && npx tsx test-search-navigation.mjs",
+    "test:a11y": "npx tsx test-accessibility.mjs",
+    "zip": "npm run build && cd dist && rm -f ../tool-box.zip && zip -r ../tool-box.zip . -x '*.DS_Store' '*__MACOSX*'"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.52.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.4",
+    "@types/jszip": "^3.4.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^29.1.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.3"
+  }
+}
