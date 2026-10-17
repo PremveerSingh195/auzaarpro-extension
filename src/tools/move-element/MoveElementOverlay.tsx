@@ -92,7 +92,7 @@ export const MoveElementOverlay: React.FC<MoveElementOverlayProps> = ({
   // Helper to check if element or event is inside extension UI
   const isExtensionElement = (el: Element | null): boolean => {
     if (!el) return true;
-    if (el.closest('tool-box-root, auzaar-pro-root, #tool-box-app-root')) return true;
+    if (el.closest('tool-box-root, auzaar-pro-root, #tool-box-app-root, #auzaar-pro-app-root, #tool-box-mount, #auzaar-pro-mount')) return true;
     try {
       const root = el.getRootNode();
       if (root instanceof ShadowRoot) return true;
@@ -111,7 +111,9 @@ export const MoveElementOverlay: React.FC<MoveElementOverlayProps> = ({
               tag === 'tool-box-root' ||
               tag === 'auzaar-pro-root' ||
               item.id === 'tool-box-mount' ||
-              item.id === 'tool-box-app-root'
+              item.id === 'auzaar-pro-mount' ||
+              item.id === 'tool-box-app-root' ||
+              item.id === 'auzaar-pro-app-root'
             ) {
               return true;
             }

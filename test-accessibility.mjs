@@ -23,7 +23,7 @@ import {
   generateHtmlReport,
 } from './src/tools/accessibility/exportUtils.ts';
 
-console.log('🧪 Starting Tool-Box Accessibility Audit Engine Unit Tests...\n');
+console.log('🧪 Starting Auzaar Pro Accessibility Audit Engine Unit Tests...\n');
 
 let passCount = 0;
 let failCount = 0;
@@ -563,7 +563,7 @@ test('generateMarkdownReport produces formatted markdown with tables and code bl
   };
 
   const md = generateMarkdownReport(dummyResult);
-  assert.ok(md.includes('# Accessibility Audit Report — Tool-Box'));
+  assert.ok(md.includes('# Accessibility Audit Report — Auzaar Pro'));
   assert.ok(md.includes('**Score:** 85/100'));
   assert.ok(md.includes('| **Errors** | 1 |'));
   assert.ok(md.includes('🔴 ERROR'));
@@ -591,7 +591,7 @@ test('generateJsonReport produces valid parseable JSON with all fields', () => {
 
   const jsonStr = generateJsonReport(dummyResult);
   const parsed = JSON.parse(jsonStr);
-  assert.equal(parsed.generator, 'Tool-Box Chrome Extension — Accessibility Audit');
+  assert.equal(parsed.generator, 'Auzaar Pro Chrome Extension — Accessibility Audit');
   assert.equal(parsed.audit.score, 90);
   assert.equal(parsed.audit.standard, 'wcag22-aa');
   assert.equal(parsed.page.url, 'https://mysite.org');

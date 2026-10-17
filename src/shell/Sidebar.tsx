@@ -48,6 +48,16 @@ import { CodeInjectionTool, CodeInjectionIcon } from '../tools/code-injection';
 import { LiveTextEditorTool, LiveTextEditorIcon } from '../tools/live-text-editor';
 import { ImageReplacerTool, ImageReplacerIcon } from '../tools/image-replacer';
 import { MoveElementTool, MoveElementIcon } from '../tools/move-element';
+import { DeleteElementTool, DeleteElementIcon } from '../tools/delete-element';
+import { PageOutlinerTool, PageOutlinerIcon } from '../tools/page-outliner';
+import { ReaderModeTool, ReaderModeIcon } from '../tools/reader-mode';
+import { SavePdfTool, SavePdfIcon } from '../tools/save-pdf';
+import { TableCaptureTool, TableCaptureIcon } from '../tools/table-capture';
+import { ApiTesterTool, ApiTesterIcon } from '../tools/api-tester';
+import { BrokenLinkCheckerTool, BrokenLinkIcon } from '../tools/broken-link-checker';
+import { WebpageMarkdownTool, WebpageMarkdownIcon } from '../tools/webpage-markdown';
+import { TodoTool, TodoIcon } from '../tools/todo';
+import { StickyNotesTool, StickyNotesIcon } from '../tools/sticky-notes';
 import { SettingsPanel } from './SettingsPanel';
 
 interface SidebarProps {
@@ -95,6 +105,16 @@ const SIDEBAR_TOOLS: ToolDef[] = [
   { id: 'extract-images', name: 'Extract Images', icon: ImageIcon, section: 'pinned' },
   { id: 'image-replacer', name: 'Image Replacer', icon: ImageReplacerIcon, section: 'pinned' },
   { id: 'move-element', name: 'Move Element', icon: MoveElementIcon, section: 'pinned' },
+  { id: 'delete-element', name: 'Delete Element', icon: DeleteElementIcon, section: 'pinned' },
+  { id: 'page-outliner', name: 'Page Outliner', icon: PageOutlinerIcon, section: 'pinned' },
+  { id: 'reader-mode', name: 'Reader Mode', icon: ReaderModeIcon, section: 'pinned' },
+  { id: 'save-pdf', name: 'Save as PDF', icon: SavePdfIcon, section: 'pinned' },
+  { id: 'table-capture', name: 'Table Capture', icon: TableCaptureIcon, section: 'pinned' },
+  { id: 'api-tester', name: 'API Tester', icon: ApiTesterIcon, section: 'pinned' },
+  { id: 'broken-link-checker', name: 'Broken Link Checker', icon: BrokenLinkIcon, section: 'pinned' },
+  { id: 'webpage-markdown', name: 'Webpage → Markdown', icon: WebpageMarkdownIcon, section: 'pinned' },
+  { id: 'todo', name: 'Todo', icon: TodoIcon, section: 'pinned' },
+  { id: 'sticky-notes', name: 'Sticky Notes', icon: StickyNotesIcon, section: 'pinned' },
   { id: 'responsive-viewer', name: 'Responsive Viewer', icon: Smartphone, section: 'pinned' },
   { id: 'screenshot', name: 'Screenshot', icon: Camera, section: 'pinned' },
 
@@ -444,10 +464,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {/* Tool-Box Brand Icon */}
+                {/* Auzaar Pro Brand Icon */}
                 <img
                   src={chrome.runtime.getURL('icons/icon48.png')}
-                  alt="Tool-Box"
+                  alt="Auzaar Pro"
                   style={{
                     width: 22,
                     height: 22,
@@ -463,7 +483,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     letterSpacing: '-0.02em',
                   }}
                 >
-                  Tool-Box
+                  Auzaar Pro
                 </span>
               </div>
 
@@ -523,7 +543,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 role="combobox"
                 aria-autocomplete="list"
                 aria-expanded={filteredTools.length > 0}
-                aria-controls="tool-box-search-list"
+                aria-controls="auzaar-pro-search-list"
                 aria-activedescendant={
                   selectedIndex >= 0 && filteredTools[selectedIndex]
                     ? `tool-option-${filteredTools[selectedIndex].id}`
@@ -565,7 +585,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Independently Scrollable Features List */}
             <div
-              id="tool-box-search-list"
+              id="auzaar-pro-search-list"
               role="listbox"
               aria-label="Tool suggestions"
               className="auzaar-custom-scrollbar"
@@ -1044,10 +1064,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 />
               </button>
 
-              {/* Tool-Box Brand Button (Extend sidebar) */}
+              {/* Auzaar Pro Brand Button (Extend sidebar) */}
               <button
                 onClick={() => setActiveToolId(null)}
-                title="Tool-Box (Extend sidebar)"
+                title="Auzaar Pro (Extend sidebar)"
                 style={{
                   width: 38,
                   height: 38,
@@ -1066,7 +1086,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <img
                   src={chrome.runtime.getURL('icons/icon48.png')}
-                  alt="Tool-Box"
+                  alt="Auzaar Pro"
                   style={{ width: 34, height: 34, borderRadius: 9, objectFit: 'contain' }}
                 />
               </button>
@@ -1076,7 +1096,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
 
       {/* 2. Tool Panel (Attached directly to the left of the dock when a panel tool is active) */}
-      {!isExtended && activeToolId && activeToolId !== 'responsive-viewer' && activeToolId !== 'web-scrape' && (
+      {!isExtended && activeToolId && activeToolId !== 'responsive-viewer' && activeToolId !== 'web-scrape' && activeToolId !== 'reader-mode' && activeToolId !== 'save-pdf' && activeToolId !== 'webpage-markdown' && (
         <div
           ref={toolPanelRef}
           onMouseDown={handlePanelMouseDown}
@@ -1134,7 +1154,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   activeToolId === 'qr-code' ||
                   activeToolId === 'picture-in-picture' ||
                   activeToolId === 'image-replacer' ||
-                  activeToolId === 'move-element'
+                  activeToolId === 'move-element' ||
+                  activeToolId === 'delete-element' ||
+                  activeToolId === 'page-outliner' ||
+                  activeToolId === 'table-capture' ||
+                  activeToolId === 'api-tester' ||
+                  activeToolId === 'broken-link-checker' ||
+                  activeToolId === 'todo' ||
+                  activeToolId === 'sticky-notes'
                 ? 390
                 : 340,
             height: panelPosition
@@ -1422,6 +1449,69 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
+          {activeToolId === 'delete-element' && (
+            <DeleteElementTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
+          {activeToolId === 'page-outliner' && (
+            <PageOutlinerTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
+          {activeToolId === 'table-capture' && (
+            <TableCaptureTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
+          {activeToolId === 'api-tester' && (
+            <ApiTesterTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
+          {activeToolId === 'broken-link-checker' && (
+            <BrokenLinkCheckerTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
+          {activeToolId === 'todo' && (
+            <TodoTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
+          {activeToolId === 'sticky-notes' && (
+            <StickyNotesTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={() => setIsPinned((prev) => !prev)}
+            />
+          )}
+
           {activeToolId === 'screenshot' && (
             <ScreenshotTool
               onSetTransientHide={onSetTransientHide}
@@ -1445,6 +1535,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {activeToolId === 'responsive-viewer' && (
         <ResponsiveViewer
           onClose={() => setActiveToolId(null)}
+        />
+      )}
+
+      {/* Reader Mode Tool (Clean Reading Experience Modal) */}
+      {activeToolId === 'reader-mode' && (
+        <ReaderModeTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={() => setIsPinned((prev) => !prev)}
+        />
+      )}
+
+      {/* Save as PDF Tool (Clean PDF Preview and Export Modal) */}
+      {activeToolId === 'save-pdf' && (
+        <SavePdfTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={() => setIsPinned((prev) => !prev)}
+        />
+      )}
+
+      {/* Webpage to Markdown Tool (Split/Preview Modal) */}
+      {activeToolId === 'webpage-markdown' && (
+        <WebpageMarkdownTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={() => setIsPinned((prev) => !prev)}
         />
       )}
 

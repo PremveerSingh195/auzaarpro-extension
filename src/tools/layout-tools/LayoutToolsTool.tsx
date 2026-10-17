@@ -35,7 +35,7 @@ export const LayoutToolsTool: React.FC<LayoutToolsToolProps> = ({
       const info = extractLayoutInfo(el);
       setLayoutInfo(info);
     } catch (err) {
-      console.warn('[Tool-Box] Layout inspection error:', err);
+      console.warn('[Auzaar Pro] Layout inspection error:', err);
     }
   };
 
@@ -52,7 +52,7 @@ export const LayoutToolsTool: React.FC<LayoutToolsToolProps> = ({
         setLayoutInfo(info);
         setIsLocked(true);
       } catch (err) {
-        console.warn('[Tool-Box] Layout lock error:', err);
+        console.warn('[Auzaar Pro] Layout lock error:', err);
       }
     }
   };
@@ -64,7 +64,7 @@ export const LayoutToolsTool: React.FC<LayoutToolsToolProps> = ({
       setIsLocked(true);
       el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
-      console.warn('[Tool-Box] Navigate hierarchy error:', err);
+      console.warn('[Auzaar Pro] Navigate hierarchy error:', err);
     }
   };
 

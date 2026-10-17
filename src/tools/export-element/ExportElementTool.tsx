@@ -553,7 +553,7 @@ export const ExportElementTool: React.FC<ExportElementToolProps> = ({
                 Instant Component to CodePen
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8', lineHeight: 1.5, maxWidth: 280 }}>
-                Click the button above to highlight and pick any button, card, navbar, or UI section on the page. Tool-Box will extract its HTML and matching CSS, then immediately launch CodePen with the live pen ready.
+                Click the button above to highlight and pick any button, card, navbar, or UI section on the page. Auzaar Pro will extract its HTML and matching CSS, then immediately launch CodePen with the live pen ready.
               </div>
             </div>
 

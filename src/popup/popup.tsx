@@ -37,6 +37,16 @@ import { CodeInjectionIcon } from '../tools/code-injection';
 import { LiveTextEditorIcon } from '../tools/live-text-editor';
 import { ImageReplacerIcon } from '../tools/image-replacer';
 import { MoveElementIcon } from '../tools/move-element';
+import { DeleteElementIcon } from '../tools/delete-element';
+import { PageOutlinerIcon } from '../tools/page-outliner';
+import { ReaderModeIcon } from '../tools/reader-mode';
+import { SavePdfIcon } from '../tools/save-pdf';
+import { TableCaptureIcon } from '../tools/table-capture';
+import { ApiTesterIcon } from '../tools/api-tester';
+import { BrokenLinkIcon } from '../tools/broken-link-checker';
+import { WebpageMarkdownIcon } from '../tools/webpage-markdown';
+import { TodoIcon } from '../tools/todo';
+import { StickyNotesIcon } from '../tools/sticky-notes';
 
 export const Popup: React.FC = () => {
   const [currentTabDomain, setCurrentTabDomain] = useState<string>('');
@@ -258,6 +268,96 @@ export const Popup: React.FC = () => {
     window.close();
   };
 
+  const handleTriggerDeleteElement = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_DELETE_ELEMENT' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerPageOutliner = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_PAGE_OUTLINER' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerReaderMode = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_READER_MODE' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerSavePdf = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_SAVE_PDF' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerTableCapture = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_TABLE_CAPTURE' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerApiTester = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_API_TESTER' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerBrokenLinkChecker = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_BROKEN_LINK_CHECKER' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerWebpageMarkdown = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_WEBPAGE_MARKDOWN' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerTodo = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_TODO' });
+      }
+    });
+    window.close();
+  };
+
+  const handleTriggerStickyNotes = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_STICKY_NOTES' });
+      }
+    });
+    window.close();
+  };
+
   const handleTriggerJsonFormatter = () => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]?.id) {
@@ -326,9 +426,9 @@ export const Popup: React.FC = () => {
       {/* Header */}
       <div className="popup-header">
         <div className="popup-logo-wrap">
-          <img className="popup-logo" src="icons/icon48.png" alt="Tool-Box" />
+          <img className="popup-logo" src="icons/icon48.png" alt="Auzaar Pro" />
           <div className="popup-brand">
-            Tool-Box
+            Auzaar Pro
           </div>
         </div>
         <span style={{ fontSize: 11, color: '#64748b' }}>v1.0.0</span>
@@ -569,6 +669,86 @@ export const Popup: React.FC = () => {
                 <span>Move Element</span>
               </div>
               <div className="quick-action-desc">Drag to reposition · nudge · persists per-site</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerDeleteElement}>
+              <div className="quick-action-title">
+                <DeleteElementIcon size={14} stroke="#ef4444" />
+                <span>Delete Element</span>
+              </div>
+              <div className="quick-action-desc">Click to remove · undo per item · restore all</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerPageOutliner}>
+              <div className="quick-action-title">
+                <PageOutlinerIcon size={14} stroke="#10b981" />
+                <span>Page Outliner</span>
+              </div>
+              <div className="quick-action-desc">Outline elements · color · opacity · width</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerReaderMode}>
+              <div className="quick-action-title">
+                <ReaderModeIcon size={14} stroke="#eab308" />
+                <span>Reader Mode</span>
+              </div>
+              <div className="quick-action-desc">Theme · font · width · print · clean reading</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerSavePdf}>
+              <div className="quick-action-title">
+                <SavePdfIcon size={14} stroke="#f97316" />
+                <span>Save as PDF</span>
+              </div>
+              <div className="quick-action-desc">Live preview · A4/Letter · margins · download</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerTableCapture}>
+              <div className="quick-action-title">
+                <TableCaptureIcon size={14} color="#84cc16" />
+                <span>Table Capture</span>
+              </div>
+              <div className="quick-action-desc">Every &lt;table&gt; · CSV · TSV · JSON · Markdown</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerApiTester}>
+              <div className="quick-action-title">
+                <ApiTesterIcon size={14} stroke="#fb7185" />
+                <span>API Tester</span>
+              </div>
+              <div className="quick-action-desc">Any origin · history · CORS-free</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerBrokenLinkChecker}>
+              <div className="quick-action-title">
+                <BrokenLinkIcon size={14} stroke="#fb7185" />
+                <span>Broken Link Checker</span>
+              </div>
+              <div className="quick-action-desc">Parallel HEAD checks · live progress · CSV export</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerWebpageMarkdown}>
+              <div className="quick-action-title">
+                <WebpageMarkdownIcon size={14} stroke="#38bdf8" />
+                <span>Webpage → Markdown</span>
+              </div>
+              <div className="quick-action-desc">Page · main · picked · GitHub-flavored MD</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerTodo}>
+              <div className="quick-action-title">
+                <TodoIcon size={14} stroke="#22c55e" />
+                <span>Todo</span>
+              </div>
+              <div className="quick-action-desc">Per-site task list · open / done filter</div>
+            </div>
+
+            <div className="quick-action-card" onClick={handleTriggerStickyNotes}>
+              <div className="quick-action-title">
+                <StickyNotesIcon size={14} stroke="#facc15" />
+                <span>Sticky Notes</span>
+              </div>
+              <div className="quick-action-desc">Drop notes anywhere · drag · 6 colors · per-site persist</div>
             </div>
 
             <div className="quick-action-card" onClick={handleToggleSidebar}>

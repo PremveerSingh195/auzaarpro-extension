@@ -14,7 +14,7 @@ export async function pickColorWithEyeDropper(): Promise<string | null> {
       if (err?.name === 'AbortError') {
         return null;
       }
-      console.warn('[Tool-Box] EyeDropper error:', err);
+      console.warn('[Auzaar Pro] EyeDropper error:', err);
     }
   }
   return null;
@@ -96,7 +96,7 @@ export function extractPagePalette(): PickedColor[] {
     );
 
     elements.forEach((el) => {
-      // Don't scan Tool-Box's own UI elements
+      // Don't scan Auzaar Pro's own UI elements
       if (
         el.id?.includes('tool-box') ||
         el.id?.includes('toolbox') ||
@@ -128,7 +128,7 @@ export function extractPagePalette(): PickedColor[] {
       } catch {}
     });
   } catch (err) {
-    console.warn('[Tool-Box] Failed to scan page colors:', err);
+    console.warn('[Auzaar Pro] Failed to scan page colors:', err);
   }
 
   // Sort by frequency, exclude extreme common unstyled colors if we have brand colors
@@ -213,7 +213,7 @@ export function exportPaletteAsPng(colors: PickedColor[], format: ColorFormat): 
   // Title
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText('Tool-Box Palette', padding, padding + 22);
+  ctx.fillText('Auzaar Pro Palette', padding, padding + 22);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';

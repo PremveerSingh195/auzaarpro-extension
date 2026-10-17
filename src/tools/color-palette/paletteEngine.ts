@@ -39,13 +39,13 @@ export function scanPageColorPalette(): PaletteScanResult {
     Stroke: 0,
   };
 
-  // 1. Gather all document elements, strictly excluding Tool-Box internals
+  // 1. Gather all document elements, strictly excluding Auzaar Pro internals
   const allElements = document.querySelectorAll('*');
 
   for (let i = 0; i < allElements.length; i++) {
     const el = allElements[i];
 
-    // Ignore Tool-Box root and its children
+    // Ignore Auzaar Pro root and its children
     if (el.closest('tool-box-root, auzaar-pro-root')) continue;
 
     // Ignore non-visual metadata tags

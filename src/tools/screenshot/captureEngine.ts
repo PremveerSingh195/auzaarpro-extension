@@ -102,7 +102,7 @@ export async function captureVisibleArea(
     format,
     timestamp: Date.now(),
     sourceUrl: window.location.href,
-    pageTitle: document.title || 'Tool-Box Capture',
+    pageTitle: document.title || 'Auzaar Pro Capture',
   };
 }
 
@@ -145,7 +145,7 @@ export async function captureSelectedArea(
     format,
     timestamp: Date.now(),
     sourceUrl: window.location.href,
-    pageTitle: document.title || 'Tool-Box Region',
+    pageTitle: document.title || 'Auzaar Pro Region',
   };
 }
 
@@ -279,7 +279,7 @@ export async function captureFullPage(
     format,
     timestamp: Date.now(),
     sourceUrl: window.location.href,
-    pageTitle: document.title || 'Tool-Box Full Page',
+    pageTitle: document.title || 'Auzaar Pro Full Page',
   };
 }
 

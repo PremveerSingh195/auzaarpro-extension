@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Tool-Box · All-in-One Developer Tools",
-  "short_name": "Tool-Box",
+  "name": "Auzaar Pro · All-in-One Developer Tools",
+  "short_name": "Auzaar Pro",
   "description": "All-in-one developer toolbar: responsive multi-device viewer, full-page screenshots, region crop, search, and settings.",
   "version": "1.0.0",
   "icons": {
@@ -11,7 +11,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Tool-Box · All-in-One Developer Tools",
+    "default_title": "Auzaar Pro · All-in-One Developer Tools",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -49,7 +49,7 @@
   ],
   "commands": {
     "toggle-shell": {
-      "description": "Toggle Tool-Box Toolbar",
+      "description": "Toggle Auzaar Pro Toolbar",
       "suggested_key": {
         "default": "Ctrl+Shift+A",
         "mac": "Command+Shift+A"

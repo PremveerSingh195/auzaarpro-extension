@@ -145,7 +145,7 @@ export function extractPageContext(): string {
       document.querySelector('main, article, #content, .content') || document.body;
     const clone = mainEl.cloneNode(true) as HTMLElement;
 
-    // Remove scripts, styles, and tool-box internal elements
+    // Remove scripts, styles, and Auzaar Pro internal elements
     clone
       .querySelectorAll('script, style, noscript, tool-box-root, auzaar-pro-root')
       .forEach((s) => s.remove());
@@ -156,7 +156,7 @@ export function extractPageContext(): string {
       selectedText ? `Selected text: "${selectedText}"\n` : ''
     }Headings: ${headings || 'none'}\nPage Excerpt: ${cleanText}`;
   } catch (err) {
-    console.warn('[Tool-Box] Error extracting page context:', err);
+    console.warn('[Auzaar Pro] Error extracting page context:', err);
     return `[Active Page Context]\nURL: ${window.location.href}`;
   }
 }

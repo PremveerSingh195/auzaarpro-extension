@@ -332,7 +332,7 @@ export const AiAssistantTool: React.FC<AiAssistantToolProps> = ({
     const apiMessages: { role: string; content: string }[] = [];
 
     let systemContent =
-      'You are Tool-Box AI Assistant, an expert web developer, UI/UX designer, accessibility specialist, and developer companion assisting the user inside their browser.';
+      'You are Auzaar Pro AI Assistant, an expert web developer, UI/UX designer, accessibility specialist, and developer companion assisting the user inside their browser.';
 
     if (includePageContext) {
       const pageCtx = extractPageContext();

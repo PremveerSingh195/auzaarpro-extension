@@ -37,7 +37,7 @@ export const ScrapeHighlightOverlay: React.FC<ScrapeHighlightOverlayProps> = ({
     const handleMouseMove = (e: MouseEvent) => {
       const target = e.target as Element | null;
 
-      // If hovering over Tool-Box's toolbar or widget, clear highlight
+      // If hovering over Auzaar Pro's toolbar or widget, clear highlight
       if (!target || target.closest('tool-box-root, auzaar-pro-root')) {
         setHoveredPattern(null);
         setElementRects([]);
@@ -69,7 +69,7 @@ export const ScrapeHighlightOverlay: React.FC<ScrapeHighlightOverlayProps> = ({
     const handleClick = (e: MouseEvent) => {
       const target = e.target as Element | null;
 
-      // Allow clicks inside Tool-Box (widget buttons, cancel, rail)
+      // Allow clicks inside Auzaar Pro (widget buttons, cancel, rail)
       if (target?.closest('tool-box-root, auzaar-pro-root')) {
         return;
       }

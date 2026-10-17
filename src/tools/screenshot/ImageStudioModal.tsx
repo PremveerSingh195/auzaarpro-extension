@@ -421,7 +421,7 @@ export const ImageStudioModal: React.FC<ImageStudioModalProps> = ({
             ctx.font = "500 11.5px 'Inter', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const displayTitle = (initialResult.pageTitle || 'Tool-Box').slice(0, 42);
+            const displayTitle = (initialResult.pageTitle || 'Auzaar Pro').slice(0, 42);
             ctx.fillText(displayTitle, cardX + cardW / 2, dotY);
           }
 
@@ -497,7 +497,7 @@ export const ImageStudioModal: React.FC<ImageStudioModalProps> = ({
           ctx.restore();
         }
       } catch (e) {
-        console.warn('[Tool-Box Studio] Render canvas error:', e);
+        console.warn('[Auzaar Pro Studio] Render canvas error:', e);
       }
     },
     [history, backgroundEnabled, bgGradientIndex, bgPadding, showMacHeader, cropBox, activeTool, initialResult.pageTitle]
@@ -829,7 +829,7 @@ export const ImageStudioModal: React.FC<ImageStudioModalProps> = ({
         renderCanvas();
       };
     } catch (err) {
-      console.error('[Tool-Box Studio] Apply crop error:', err);
+      console.error('[Auzaar Pro Studio] Apply crop error:', err);
     }
   };
 
@@ -916,7 +916,7 @@ export const ImageStudioModal: React.FC<ImageStudioModalProps> = ({
     const a = document.createElement('a');
     const timeStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     a.href = url;
-    a.download = `tool-box-annotated-${timeStr}.${ext}`;
+    a.download = `auzaar-pro-annotated-${timeStr}.${ext}`;
     a.click();
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 1600);

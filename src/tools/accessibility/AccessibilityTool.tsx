@@ -82,7 +82,7 @@ export const AccessibilityTool: React.FC<AccessibilityToolProps> = ({
         const res = runAccessibilityAudit(std);
         setAuditResult(res);
       } catch (err) {
-        console.warn('[Tool-Box] Accessibility audit error:', err);
+        console.warn('[Auzaar Pro] Accessibility audit error:', err);
       } finally {
         setIsScanning(false);
       }
@@ -129,7 +129,7 @@ export const AccessibilityTool: React.FC<AccessibilityToolProps> = ({
       setCopiedType(type);
       setTimeout(() => setCopiedType(null), 2200);
     } catch {
-      console.warn('[Tool-Box] Copy failed');
+      console.warn('[Auzaar Pro] Copy failed');
     }
   };
 

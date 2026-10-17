@@ -227,7 +227,7 @@ export const ScreenshotTool: React.FC<ScreenshotToolProps> = ({
     const hostname = window.location.hostname.replace(/[^a-z0-9]/gi, '_') || 'page';
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const ext = result.format === 'jpeg' ? 'jpg' : 'png';
-    const filename = `tool-box-${hostname}-${timestamp}.${ext}`;
+    const filename = `auzaar-pro-${hostname}-${timestamp}.${ext}`;
 
     try {
       chrome.runtime.sendMessage(

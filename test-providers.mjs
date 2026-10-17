@@ -155,7 +155,7 @@ const openRouterStream = OpenRouterAdapter.buildStreamRequest(
 );
 assert.ok(openRouterStream.url.endsWith('/chat/completions'));
 assert.strictEqual(openRouterStream.init.headers['HTTP-Referer'], 'https://tool-box.callsmaster.com');
-assert.strictEqual(openRouterStream.init.headers['X-Title'], 'Tool-Box Chrome Extension');
+assert.strictEqual(openRouterStream.init.headers['X-Title'], 'Auzaar Pro Chrome Extension');
 console.log('✅ OpenRouter headers verified.');
 
 // 6. Groq Adapter Tests

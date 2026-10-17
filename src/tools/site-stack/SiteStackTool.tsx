@@ -108,7 +108,7 @@ export const SiteStackTool: React.FC<SiteStackToolProps> = ({
       }
     }
 
-    lines.push('\nDetected with Tool-Box Site Stack');
+    lines.push('\nDetected with Auzaar Pro Site Stack');
     navigator.clipboard.writeText(lines.join('\n'));
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);

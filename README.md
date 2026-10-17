@@ -1,13 +1,13 @@
-# 🛠️ Tool-Box · All-in-One Developer Tools
+# 🛠️ Auzaar Pro · All-in-One Developer Tools
 
 > **One Extension, Infinite Developer Superpowers.**  
-> Inspired by the architecture of **SuperDev Pro**, **Tool-Box** is a modular browser developer and productivity toolbar built with **React 19, TypeScript, and Vite**, completely encapsulated in an isolated **Shadow DOM**.
+> Inspired by the architecture of **SuperDev Pro**, **Auzaar Pro** is a modular browser developer and productivity toolbar built with **React 19, TypeScript, and Vite**, completely encapsulated in an isolated **Shadow DOM**.
 
 ---
 
 ## 🌟 Initial Release: Screenshot Studio Pro
 
-For this initial version, **Tool-Box** launches with a flagship, pixel-perfect **Screenshot Studio**, alongside an expandable multi-tool architecture designed to host 10+ developer tools in one single extension.
+For this initial version, **Auzaar Pro** launches with a flagship, pixel-perfect **Screenshot Studio**, alongside an expandable multi-tool architecture designed to host 10+ developer tools in one single extension.
 
 ### 📸 Screenshot Studio Capabilities
 
@@ -22,7 +22,7 @@ For this initial version, **Tool-Box** launches with a flagship, pixel-perfect *
    - **JPG / JPEG:** High-compression export with interactive quality slider (30% – 100%).
    - **WebP:** Modern web format for lightweight sharing.
    - **Delay Timer:** 0s (Instant), 3s, or 5s countdown with visual on-screen timer.
-   - **Zero Self-Capture:** Automatically hides the Tool-Box drawer and launcher pill during capture so they never appear in the final screenshot.
+   - **Zero Self-Capture:** Automatically hides the Auzaar Pro drawer and launcher pill during capture so they never appear in the final screenshot.
 
 3. **🎨 Annotate & Beautify Studio ("Annotate & Beautify"):**
    - ➔ **Arrow:** Draw directional arrows to highlight bugs or features.
@@ -43,7 +43,7 @@ For this initial version, **Tool-Box** launches with a flagship, pixel-perfect *
 
 ## 🏗️ Multi-Tool Architecture
 
-Tool-Box is structured to host an entire suite of browser tools:
+Auzaar Pro is structured to host an entire suite of browser tools:
 - 📸 **Capture & Record:**
   - `screenshot` (**Active & Flagship**)
   - `screen-recorder` (*Coming Soon*)
@@ -165,7 +165,7 @@ A built-in developer-grade accessibility scanner that audits the current webpage
    ```text
    /Users/prem/Documents/coding/PersonalProjects/auzaar-pro/dist
    ```
-6. **Tool-Box** is now installed! Pin it to your Chrome toolbar.
+6. **Auzaar Pro** is now installed! Pin it to your Chrome toolbar.
 
 ---
 
@@ -173,7 +173,7 @@ A built-in developer-grade accessibility scanner that audits the current webpage
 
 | Shortcut | Action |
 | :--- | :--- |
-| `⌘ + Shift + A` / `Ctrl + Shift + A` | Toggle Tool-Box Toolbar Drawer |
+| `⌘ + Shift + A` / `Ctrl + Shift + A` | Toggle Auzaar Pro Toolbar Drawer |
 | `⌘ + 1` / `Ctrl + 1` | Capture Visible Viewport |
 | `⌘ + 2` / `Ctrl + 2` | Capture Selected Region |
 | `⌘ + 3` / `Ctrl + 3` | Capture Full Page (Scroll & Stitch) |
@@ -185,7 +185,7 @@ A built-in developer-grade accessibility scanner that audits the current webpage
 ## 📦 Project Structure
 
 ```
-tool-box/
+auzaarpro-extension/
 ├── build.mjs                 # Multi-target Vite build bundler
 ├── package.json
 ├── tsconfig.json
@@ -207,6 +207,4 @@ tool-box/
 │   └── utils/
 └── dist/                     # Ready-to-load Chrome Extension
 ```
-# tool-box-extension
-# tool-box-extension
 # auzaarpro-extension

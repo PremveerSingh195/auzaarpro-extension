@@ -71,8 +71,8 @@ export function enableLiveEditor(onEdit: (edit: TrackedEdit) => void): void {
     document.designMode = 'on';
   } catch {}
 
-  // 2. Shield Tool-Box root from editing
-  const host = (document.querySelector('tool-box-root') || document.querySelector('auzaar-pro-root')) as HTMLElement | null;
+  // 2. Shield Auzaar Pro root from editing
+  const host = (document.querySelector('auzaar-pro-root') || document.querySelector('tool-box-root')) as HTMLElement | null;
   if (host) {
     host.setAttribute('contenteditable', 'false');
   }
@@ -146,12 +146,12 @@ export function revertAllEdits(edits: TrackedEdit[]): void {
 }
 
 /**
- * Returns clean HTML of the entire page without Tool-Box markup.
+ * Returns clean HTML of the entire page without Auzaar Pro markup.
  */
 export function getCleanPageHtml(): string {
   const clone = document.documentElement.cloneNode(true) as HTMLElement;
 
-  // Remove Tool-Box elements
+  // Remove Auzaar Pro elements
   const toolBoxRoots = clone.querySelectorAll('tool-box-root, auzaar-pro-root, [id^="tool-box-"], [id^="auzaar-"]');
   toolBoxRoots.forEach((el) => el.parentNode?.removeChild(el));
 

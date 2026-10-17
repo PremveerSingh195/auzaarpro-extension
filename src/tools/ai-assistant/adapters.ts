@@ -585,7 +585,7 @@ export const OpenRouterAdapter: ProviderDefinition = {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey.trim()}`,
           'HTTP-Referer': 'https://tool-box.callsmaster.com',
-          'X-Title': 'Tool-Box Chrome Extension',
+          'X-Title': 'Auzaar Pro Chrome Extension',
         },
         body: JSON.stringify({
           model: model.trim(),
@@ -607,7 +607,7 @@ export const OpenRouterAdapter: ProviderDefinition = {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey.trim()}`,
           'HTTP-Referer': 'https://tool-box.callsmaster.com',
-          'X-Title': 'Tool-Box Chrome Extension',
+          'X-Title': 'Auzaar Pro Chrome Extension',
         },
         body: JSON.stringify({
           model: model.trim(),

@@ -56,6 +56,116 @@ export const TOOLBOX_TOOLS: ToolBoxTool[] = [
     badge: 'New',
     shortcut: '⌥⇧M',
   },
+  // Delete Element
+  {
+    id: 'delete-element',
+    name: 'Delete Element',
+    description: 'Click to remove · undo per item · restore all',
+    category: 'Inspect',
+    accentColor: '#ef4444', // Red
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧X',
+  },
+  // Page Outliner
+  {
+    id: 'page-outliner',
+    name: 'Page Outliner',
+    description: 'Outline elements · color · opacity · width',
+    category: 'Inspect',
+    accentColor: '#10b981', // Teal / Emerald
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧O',
+  },
+  // Reader Mode
+  {
+    id: 'reader-mode',
+    name: 'Reader Mode',
+    description: 'Theme · font · width · print · clean reading',
+    category: 'Inspect',
+    accentColor: '#eab308', // Gold / Amber
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧B',
+  },
+  // Save as PDF
+  {
+    id: 'save-pdf',
+    name: 'Save as PDF',
+    description: 'Live preview · A4/Letter · margins · download',
+    category: 'Inspect',
+    accentColor: '#f97316', // Orange
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧P',
+  },
+  // Table Capture
+  {
+    id: 'table-capture',
+    name: 'Table Capture',
+    description: 'Every <table> · CSV · TSV · JSON · Markdown',
+    category: 'Inspect',
+    accentColor: '#84cc16', // Lime Green
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧T',
+  },
+  // API Tester
+  {
+    id: 'api-tester',
+    name: 'API Tester',
+    description: 'Any origin · history · CORS-free',
+    category: 'Inspect',
+    accentColor: '#fb7185', // Rose / Coral Pink
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧A',
+  },
+  // Broken Link Checker
+  {
+    id: 'broken-link-checker',
+    name: 'Broken Link Checker',
+    description: 'Parallel HEAD checks · live progress · CSV export',
+    category: 'Inspect',
+    accentColor: '#fb7185', // Rose / Coral Pink
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧L',
+  },
+  // Webpage to Markdown
+  {
+    id: 'webpage-markdown',
+    name: 'Webpage → Markdown',
+    description: 'Page · main · picked · GitHub-flavored MD',
+    category: 'Inspect',
+    accentColor: '#38bdf8', // Sky Blue
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧K',
+  },
+  // To-Do List
+  {
+    id: 'todo',
+    name: 'Todo',
+    description: 'Per-site task list · open / done filter',
+    category: 'Productivity',
+    accentColor: '#22c55e', // Emerald / Green
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧U',
+  },
+  // Sticky Notes
+  {
+    id: 'sticky-notes',
+    name: 'Sticky Notes',
+    description: 'Drop notes anywhere · drag · 6 colors · per-site persist',
+    category: 'Productivity',
+    accentColor: '#facc15', // Amber / Yellow
+    status: 'active',
+    badge: 'New',
+    shortcut: '⌥⇧N',
+  },
   // 4. Color Picker
   {
     id: 'color-picker',

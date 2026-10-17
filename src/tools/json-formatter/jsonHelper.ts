@@ -1,7 +1,7 @@
 import { IndentType, JsonParseError, JsonStats } from './types';
 
 export const SAMPLE_JSON = `{
-  "app": "Tool-Box",
+  "app": "Auzaar Pro",
   "version": "1.0.0",
   "active": true,
   "settings": {

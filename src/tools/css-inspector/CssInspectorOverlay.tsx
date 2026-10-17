@@ -100,7 +100,7 @@ export const CssInspectorOverlay: React.FC<CssInspectorOverlayProps> = ({
     const handleMouseMove = (e: MouseEvent) => {
       const target = e.target as Element | null;
 
-      // Ignore Tool-Box's internal UI elements
+      // Ignore Auzaar Pro's internal UI elements
       if (!target || target.closest('tool-box-root, auzaar-pro-root')) {
         setHoveredEl(null);
         setHoverRect(null);
@@ -117,14 +117,14 @@ export const CssInspectorOverlay: React.FC<CssInspectorOverlayProps> = ({
         setHoveredEl(target);
         setHoverRect(target.getBoundingClientRect());
       } catch (err) {
-        console.warn('[Tool-Box] Hover error:', err);
+        console.warn('[Auzaar Pro] Hover error:', err);
       }
     };
 
     const handleClick = (e: MouseEvent) => {
       const target = e.target as Element | null;
 
-      // Ignore clicks inside Tool-Box toolbar / mount
+      // Ignore clicks inside Auzaar Pro toolbar / mount
       if (target?.closest('tool-box-root, auzaar-pro-root')) {
         return;
       }

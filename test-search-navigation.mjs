@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import assert from 'node:assert/strict';
 
-console.log('🧪 Starting Tool-Box Search Suggestions Keyboard Navigation Tests...\n');
+console.log('🧪 Starting Auzaar Pro Search Suggestions Keyboard Navigation Tests...\n');
 
 let passCount = 0;
 let failCount = 0;
@@ -289,8 +289,8 @@ test('aria-activedescendant is undefined when selectedIndex is -1', () => {
 
 test('DOM representation includes proper combobox, listbox, and option roles', () => {
   const dom = new JSDOM(`<!DOCTYPE html><html><body>
-    <input id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="tool-box-search-list" aria-activedescendant="tool-option-move-element" />
-    <div id="tool-box-search-list" role="listbox" aria-label="Tool suggestions">
+    <input id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="auzaar-pro-search-list" aria-activedescendant="tool-option-move-element" />
+    <div id="auzaar-pro-search-list" role="listbox" aria-label="Tool suggestions">
       <button id="tool-option-dark-mode" role="option" aria-selected="false">Dark Mode</button>
       <button id="tool-option-move-element" role="option" aria-selected="true">Move Element</button>
     </div>
@@ -298,14 +298,14 @@ test('DOM representation includes proper combobox, listbox, and option roles', (
 
   const doc = dom.window.document;
   const input = doc.getElementById('search-input');
-  const list = doc.getElementById('tool-box-search-list');
+  const list = doc.getElementById('auzaar-pro-search-list');
   const option1 = doc.getElementById('tool-option-dark-mode');
   const option2 = doc.getElementById('tool-option-move-element');
 
   assert.equal(input.getAttribute('role'), 'combobox');
   assert.equal(input.getAttribute('aria-autocomplete'), 'list');
   assert.equal(input.getAttribute('aria-expanded'), 'true');
-  assert.equal(input.getAttribute('aria-controls'), 'tool-box-search-list');
+  assert.equal(input.getAttribute('aria-controls'), 'auzaar-pro-search-list');
   assert.equal(input.getAttribute('aria-activedescendant'), 'tool-option-move-element');
 
   assert.equal(list.getAttribute('role'), 'listbox');

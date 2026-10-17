@@ -4,7 +4,7 @@ import { resolve } from 'path';
 import fs from 'fs';
 
 async function buildExtension() {
-  console.log('🚀 Building Tool-Box Chrome Extension...');
+  console.log('🚀 Building Auzaar Pro Chrome Extension...');
 
   // 1. Prepare dist directory
   if (fs.existsSync('dist')) {
@@ -54,7 +54,7 @@ async function buildExtension() {
       emptyOutDir: false,
       lib: {
         entry: resolve('src/content/index.tsx'),
-        name: 'ToolBoxContent',
+        name: 'AuzaarProContent',
         formats: ['iife'],
         fileName: () => 'content.js',
       },
@@ -73,7 +73,7 @@ async function buildExtension() {
     fs.cpSync('public/icons', 'dist/icons', { recursive: true });
   }
 
-  console.log('✅ Tool-Box build completed successfully in ./dist!');
+  console.log('✅ Auzaar Pro build completed successfully in ./dist!');
 }
 
 buildExtension().catch((err) => {

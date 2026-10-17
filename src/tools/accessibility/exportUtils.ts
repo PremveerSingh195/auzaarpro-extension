@@ -13,7 +13,7 @@ export function generateMarkdownReport(result: A11yAuditResult): string {
       : 'WCAG 2.1 AA';
 
   const lines = [
-    `# Accessibility Audit Report — Tool-Box`,
+    `# Accessibility Audit Report — Auzaar Pro`,
     '',
     `**URL:** ${result.pageUrl}`,
     `**Page Title:** ${result.pageTitle}`,
@@ -102,7 +102,7 @@ export function generateMarkdownReport(result: A11yAuditResult): string {
  */
 export function generateJsonReport(result: A11yAuditResult): string {
   const exportPayload = {
-    generator: 'Tool-Box Chrome Extension — Accessibility Audit',
+    generator: 'Auzaar Pro Chrome Extension — Accessibility Audit',
     version: '1.0.0',
     timestamp: new Date(result.timestamp).toISOString(),
     page: {
@@ -302,7 +302,7 @@ export function generateHtmlReport(result: A11yAuditResult): string {
     ${result.issues.length === 0 ? '<p style="color: #84cc16">No automated issues detected!</p>' : issuesHtml}
 
     <div class="disclaimer">
-      Generated with Tool-Box Accessibility Tool. Automated audits test for standard structural barriers. Always perform manual user testing for complete compliance.
+      Generated with Auzaar Pro Accessibility Tool. Automated audits test for standard structural barriers. Always perform manual user testing for complete compliance.
     </div>
   </div>
 </body>

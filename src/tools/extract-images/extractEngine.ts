@@ -1,11 +1,11 @@
 import JSZip from 'jszip';
 import { ExtractedImage, ImageType } from './types';
 
-// Helper to determine if an element belongs to Tool-Box's Shadow DOM
-function isToolBoxElement(el: Element): boolean {
+// Helper to determine if an element belongs to Auzaar Pro's Shadow DOM
+function isAuzaarElement(el: Element): boolean {
   return !!el.closest('tool-box-root, auzaar-pro-root') || el.tagName.toLowerCase() === 'tool-box-root' || el.tagName.toLowerCase() === 'auzaar-pro-root';
 }
-const isAuzaarElement = isToolBoxElement;
+const isToolBoxElement = isAuzaarElement;
 
 // Clean and extract a friendly filename from URL
 export function getFilenameFromUrl(url: string, fallbackType: ImageType = 'image'): string {
@@ -315,7 +315,7 @@ export async function fetchImageBlob(url: string): Promise<Blob | null> {
       }
     }
   } catch (err) {
-    console.warn('[Tool-Box] Background image fetch fallback failed:', err);
+    console.warn('[Auzaar Pro] Background image fetch fallback failed:', err);
   }
 
   return null;
@@ -383,7 +383,7 @@ export async function downloadImagesAsZip(
         folder.file(finalName, blob);
       }
     } catch (err) {
-      console.warn(`[Tool-Box] Failed to add image to zip: ${img.src}`, err);
+      console.warn(`[Auzaar Pro] Failed to add image to zip: ${img.src}`, err);
     }
 
     completedCount++;

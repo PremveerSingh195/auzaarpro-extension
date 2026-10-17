@@ -31,7 +31,7 @@ export function extractElementStyles(
       }
     }
   } catch (err) {
-    console.warn('[Tool-Box] Error accessing stylesheets:', err);
+    console.warn('[Auzaar Pro] Error accessing stylesheets:', err);
   }
 
   // 2. Extract external stylesheet links (e.g. Google Fonts, Font Awesome)
@@ -105,7 +105,7 @@ export function extractElementStyles(
     const bodyBg = window.getComputedStyle(document.body).backgroundColor;
     const isDarkBg = bodyBg && bodyBg !== 'transparent' && bodyBg !== 'rgba(0, 0, 0, 0)' ? bodyBg : '#0f172a';
 
-    cssParts.push(`/* ── Tool-Box CodePen Canvas Reset ── */
+    cssParts.push(`/* ── Auzaar Pro CodePen Canvas Reset ── */
 * {
   box-sizing: border-box;
 }
@@ -164,7 +164,7 @@ ${inheritedStyles.join('\n')}
   // 7. Generate element title / selector
   const selector = generateElementSelector(target);
   const tagName = target.tagName.toLowerCase();
-  const title = `Exported ${tagName}${target.classList.length ? '.' + target.classList[0] : ''} · Tool-Box`;
+  const title = `Exported ${tagName}${target.classList.length ? '.' + target.classList[0] : ''} · Auzaar Pro`;
 
   const rect = target.getBoundingClientRect();
 
@@ -203,7 +203,7 @@ function processRules(
       const selectorText = rule.selectorText;
       if (!selectorText) continue;
 
-      // Ignore Tool-Box rules or chrome extension internals
+      // Ignore Auzaar Pro rules or chrome extension internals
       if (selectorText.includes('tool-box') || selectorText.includes('toolbox') || selectorText.includes('auzaar') || selectorText.includes('antigravity')) {
         continue;
       }
@@ -370,9 +370,9 @@ export function exportToCodePen(data: {
   form.style.display = 'none';
 
   const payload = {
-    title: data.title || 'Exported Element · Tool-Box',
-    description: `Exported from ${window.location.hostname} via Tool-Box Developer Toolbar`,
-    tags: ['tool-box', 'component', 'ui-element'],
+    title: data.title || 'Exported Element · Auzaar Pro',
+    description: `Exported from ${window.location.hostname} via Auzaar Pro Developer Toolbar`,
+    tags: ['auzaar-pro', 'component', 'ui-element'],
     html: data.html,
     css: data.css,
     js: '',

@@ -1,4 +1,4 @@
-// Tool-Box - Background Service Worker (Manifest V3)
+// Auzaar Pro - Background Service Worker (Manifest V3)
 import { getProviderAdapter } from '../tools/ai-assistant/adapters';
 
 // Unblock iframe headers for Responsive Viewer (removes X-Frame-Options, frame-ancestors CSP, COOP/COEP/CORP)
@@ -48,16 +48,16 @@ async function setupIframeUnblockRules() {
       }).catch(() => {});
     }
 
-    console.log('[Tool-Box] DeclarativeNetRequest subframe unblock rules active');
+    console.log('[Auzaar Pro] DeclarativeNetRequest subframe unblock rules active');
   } catch (err) {
-    console.warn('[Tool-Box] DeclarativeNetRequest rules setup error:', err);
+    console.warn('[Auzaar Pro] DeclarativeNetRequest rules setup error:', err);
   }
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
   setupIframeUnblockRules();
   if (details.reason === 'install') {
-    console.log('[Tool-Box] Extension installed successfully!');
+    console.log('[Auzaar Pro] Extension installed successfully!');
     chrome.storage.local.set({
       toolbox_settings: {
         theme: 'dark',
@@ -96,7 +96,7 @@ async function toggleShellOnTab(tabId: number) {
         chrome.tabs.sendMessage(tabId, { type: 'TOGGLE_SHELL' }).catch(() => { });
       }, 150);
     } catch (e) {
-      console.warn('[Tool-Box] Cannot inject on this tab (e.g. chrome:// or protected page):', e);
+      console.warn('[Auzaar Pro] Cannot inject on this tab (e.g. chrome:// or protected page):', e);
     }
   }
 }
@@ -170,7 +170,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     chrome.downloads.download(
       {
         url: message.url,
-        filename: message.filename || `tool-box-${Date.now()}.png`,
+        filename: message.filename || `auzaar-pro-${Date.now()}.png`,
         saveAs: message.saveAs ?? false,
       },
       (downloadId) => {
@@ -274,6 +274,64 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     } catch (e: any) {
       sendResponse({ error: e?.message || 'Failed to delete cookie' });
     }
+    return true;
+  }
+
+  // API Tester CORS-Free Request Handler
+  if (message.type === 'EXECUTE_API_REQUEST') {
+    const { method, url, headers, body } = message.request;
+    const startTime = Date.now();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    fetch(url, {
+      method,
+      headers: headers || {},
+      body: method !== 'GET' && method !== 'HEAD' && body ? body : undefined,
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        clearTimeout(timeoutId);
+        const timeMs = Date.now() - startTime;
+        const resHeaders: [string, string][] = [];
+        res.headers.forEach((value, key) => {
+          resHeaders.push([key, value]);
+        });
+        const text = await res.text();
+        const contentType = res.headers.get('content-type') || '';
+        const isJson =
+          contentType.includes('application/json') ||
+          (() => {
+            try {
+              JSON.parse(text);
+              return true;
+            } catch {
+              return false;
+            }
+          })();
+        const sizeBytes = new Blob([text]).size;
+
+        sendResponse({
+          success: true,
+          response: {
+            status: res.status,
+            statusText: res.statusText || (res.status === 200 ? 'OK' : ''),
+            headers: resHeaders,
+            data: text,
+            timeMs,
+            sizeBytes,
+            isJson,
+            contentType,
+          },
+        });
+      })
+      .catch((err) => {
+        clearTimeout(timeoutId);
+        sendResponse({
+          success: false,
+          error: err?.message || 'Network request failed',
+        });
+      });
     return true;
   }
 

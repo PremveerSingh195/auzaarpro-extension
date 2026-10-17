@@ -244,7 +244,7 @@ export function applyImageReplacement(replacement: ImageReplacement): boolean {
 
     return true;
   } catch (err) {
-    console.warn('[Tool-Box] Failed to apply image replacement:', err);
+    console.warn('[Auzaar Pro] Failed to apply image replacement:', err);
     return false;
   }
 }
@@ -303,7 +303,7 @@ export function restoreSingleImageReplacement(replacement: ImageReplacement): bo
 
     return true;
   } catch (err) {
-    console.warn('[Tool-Box] Failed to restore image replacement:', err);
+    console.warn('[Auzaar Pro] Failed to restore image replacement:', err);
     return false;
   }
 }

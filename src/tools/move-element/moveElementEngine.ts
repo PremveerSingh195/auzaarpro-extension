@@ -199,7 +199,7 @@ export function applyElementMove(moved: MovedElement): boolean {
 
     return true;
   } catch (err) {
-    console.warn('[Tool-Box] Failed to apply element move:', err);
+    console.warn('[Auzaar Pro] Failed to apply element move:', err);
     return false;
   }
 }
@@ -262,7 +262,7 @@ export function restoreSingleElementMove(moved: MovedElement): boolean {
 
     return true;
   } catch (err) {
-    console.warn('[Tool-Box] Failed to restore element move:', err);
+    console.warn('[Auzaar Pro] Failed to restore element move:', err);
     return false;
   }
 }

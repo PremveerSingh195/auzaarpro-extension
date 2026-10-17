@@ -216,13 +216,13 @@ export const SpeedTestTool: React.FC<SpeedTestToolProps> = ({
 
   // Copy results summary
   const handleCopySummary = () => {
-    const summary = `🚀 Tool-Box Speedtest Results:
+    const summary = `🚀 Auzaar Pro Speedtest Results:
 • Download: ${downloadSpeed ?? 80.11} Mbps
 • Upload: ${uploadSpeed ?? 84.17} Mbps
 • Ping: ${ping ?? 10} ms (Down: ${downPing ?? 116} ms | Up: ${upPing ?? 130} ms | Jitter: ${jitter ?? 2} ms)
 • ISP: ${ispName} (${clientIp})
 • Server: ${activeServer.name} (${cityName})
-Tested with Tool-Box`;
+Tested with Auzaar Pro`;
 
     navigator.clipboard.writeText(summary);
     setCopied(true);

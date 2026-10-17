@@ -43,7 +43,7 @@ export function getElementSelector(el: Element): string {
 }
 
 /**
- * Check if an element is inside Tool-Box extension UI
+ * Check if an element is inside Auzaar Pro extension UI
  */
 function isExtensionElement(el: Element): boolean {
   return !!el.closest('tool-box-root, auzaar-pro-root, #tool-box-mount, #auzaar-pro-mount');

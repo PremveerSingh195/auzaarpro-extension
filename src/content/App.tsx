@@ -4,6 +4,7 @@ import { FloatingPill } from '../shell/FloatingPill';
 import { initAutoApply } from '../tools/dark-mode';
 import { initAutoApplyImageReplacements } from '../tools/image-replacer';
 import { initAutoApplyMoveElements } from '../tools/move-element';
+import { StickyNotesOverlay } from '../tools/sticky-notes';
 
 export const App: React.FC = () => {
   const [isOpen, setIsOpen] = useState<boolean>(() => {
@@ -234,6 +235,66 @@ export const App: React.FC = () => {
         sendResponse?.({ status: 'ok' });
         return true;
       }
+      if (message?.type === 'DELETE_ELEMENT' || message?.type === 'TRIGGER_DELETE_ELEMENT') {
+        setActiveTool('delete-element');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'PAGE_OUTLINER' || message?.type === 'TRIGGER_PAGE_OUTLINER') {
+        setActiveTool('page-outliner');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'READER_MODE' || message?.type === 'TRIGGER_READER_MODE') {
+        setActiveTool('reader-mode');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'SAVE_PDF' || message?.type === 'TRIGGER_SAVE_PDF') {
+        setActiveTool('save-pdf');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'TABLE_CAPTURE' || message?.type === 'TRIGGER_TABLE_CAPTURE') {
+        setActiveTool('table-capture');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'API_TESTER' || message?.type === 'TRIGGER_API_TESTER') {
+        setActiveTool('api-tester');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'BROKEN_LINK_CHECKER' || message?.type === 'TRIGGER_BROKEN_LINK_CHECKER') {
+        setActiveTool('broken-link-checker');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'WEBPAGE_MARKDOWN' || message?.type === 'TRIGGER_WEBPAGE_MARKDOWN') {
+        setActiveTool('webpage-markdown');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'TODO' || message?.type === 'TRIGGER_TODO') {
+        setActiveTool('todo');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'STICKY_NOTES' || message?.type === 'TRIGGER_STICKY_NOTES') {
+        setActiveTool('sticky-notes');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
       return false;
     };
 
@@ -285,6 +346,96 @@ export const App: React.FC = () => {
         e.preventDefault();
         e.stopPropagation();
         setActiveTool('move-element');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+X (⌥⇧X) / Alt+Shift+X for Delete Element
+      if (e.altKey && e.shiftKey && (e.key === 'x' || e.key === 'X')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('delete-element');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+O (⌥⇧O) / Alt+Shift+O for Page Outliner
+      if (e.altKey && e.shiftKey && (e.key === 'o' || e.key === 'O')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('page-outliner');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+B (⌥⇧B) / Alt+Shift+B for Reader Mode
+      if (e.altKey && e.shiftKey && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('reader-mode');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+P (⌥⇧P) / Alt+Shift+P for Save as PDF
+      if (e.altKey && e.shiftKey && (e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('save-pdf');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+T (⌥⇧T) / Alt+Shift+T for Table Capture
+      if (e.altKey && e.shiftKey && (e.key === 't' || e.key === 'T')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('table-capture');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+A (⌥⇧A) / Alt+Shift+A for API Tester
+      if (e.altKey && e.shiftKey && (e.key === 'a' || e.key === 'A')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('api-tester');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+L (⌥⇧L) / Alt+Shift+L for Broken Link Checker
+      if (e.altKey && e.shiftKey && (e.key === 'l' || e.key === 'L')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('broken-link-checker');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+K (⌥⇧K) / Alt+Shift+K for Webpage to Markdown
+      if (e.altKey && e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('webpage-markdown');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+U (⌥⇧U) / Alt+Shift+U for Todo List
+      if (e.altKey && e.shiftKey && (e.key === 'u' || e.key === 'U')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('todo');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+N (⌥⇧N) / Alt+Shift+N for Sticky Notes
+      if (e.altKey && e.shiftKey && (e.key === 'n' || e.key === 'N')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('sticky-notes');
         setIsOpen(true);
         return;
       }
@@ -428,7 +579,7 @@ export const App: React.FC = () => {
   // Handle transient hiding for screenshots without unmounting the React tree
   const handleSetTransientHide = (hide: boolean) => {
     setTransientHide(hide);
-    const host = (document.querySelector('tool-box-root') || document.querySelector('auzaar-pro-root')) as HTMLElement | null;
+    const host = (document.querySelector('auzaar-pro-root') || document.querySelector('tool-box-root')) as HTMLElement | null;
     if (host) {
       host.style.visibility = hide ? 'hidden' : 'visible';
     }
@@ -436,13 +587,16 @@ export const App: React.FC = () => {
 
   return (
     <div
-      id="tool-box-app-root"
+      id="auzaar-pro-app-root"
       style={{
         visibility: transientHide ? 'hidden' : 'visible',
         opacity: transientHide ? 0 : 1,
         pointerEvents: transientHide ? 'none' : 'auto',
       }}
     >
+      {/* Persistent On-Page Sticky Notes Overlay - decoupled from tool drawer lifecycle */}
+      <StickyNotesOverlay />
+
       {/* Floating Edge Launcher Pill when drawer is closed */}
       {!isOpen && (
         <FloatingPill
@@ -453,7 +607,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Main Tool-Box Sidebar */}
+      {/* Main Auzaar Pro Sidebar */}
       {isOpen && (
         <Sidebar
           isOpen={isOpen}

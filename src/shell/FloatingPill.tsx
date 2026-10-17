@@ -14,7 +14,7 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position = '
       onClick={onOpen}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      title="Open Tool-Box (⌘+Shift+A)"
+      title="Open Auzaar Pro (⌘+Shift+A)"
       style={{
         position: 'fixed',
         top: '42%',
@@ -59,7 +59,7 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position = '
       >
         <img
           src={chrome.runtime.getURL('icons/icon32.png')}
-          alt="Tool-Box"
+          alt="Auzaar Pro"
           style={{ width: 18, height: 18, borderRadius: 4, objectFit: 'contain' }}
         />
       </div>
@@ -70,14 +70,14 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position = '
           fontSize: 12,
           fontWeight: 600,
           letterSpacing: '-0.01em',
-          maxWidth: isHovered ? 90 : 0,
+          maxWidth: isHovered ? 110 : 0,
           opacity: isHovered ? 1 : 0,
           overflow: 'hidden',
           whiteSpace: 'nowrap',
           transition: 'all 0.2s ease',
         }}
       >
-        Tool-Box
+        Auzaar Pro
       </span>
     </div>
   );

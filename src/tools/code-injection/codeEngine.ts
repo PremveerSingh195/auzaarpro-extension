@@ -23,7 +23,7 @@ export function injectJavaScript(code: string): { success: boolean; error?: stri
       try {
         ${code}
       } catch (err) {
-        console.error('[Tool-Box Code Injection]:', err);
+        console.error('[Auzaar Pro Code Injection]:', err);
       }
     `;
     (document.head || document.documentElement).appendChild(script);

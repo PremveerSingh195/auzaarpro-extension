@@ -194,7 +194,7 @@ export function applyLiveStyle(el: Element, property: string, value: string): vo
     try {
       el.style.setProperty(property, value);
     } catch (err) {
-      console.warn('[Tool-Box] Failed to set style:', property, value, err);
+      console.warn('[Auzaar Pro] Failed to set style:', property, value, err);
     }
   }
 }
@@ -207,7 +207,7 @@ export function removeLiveStyle(el: Element, property: string): void {
     try {
       el.style.removeProperty(property);
     } catch (err) {
-      console.warn('[Tool-Box] Failed to remove style:', property, err);
+      console.warn('[Auzaar Pro] Failed to remove style:', property, err);
     }
   }
 }

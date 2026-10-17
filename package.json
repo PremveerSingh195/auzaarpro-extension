@@ -1,17 +1,26 @@
 {
-  "name": "tool-box",
+  "name": "auzaar-pro",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
-    "test": "npx tsx test-accessibility.mjs && npx tsx test-providers.mjs && npx tsx test-image-replacer.mjs && npx tsx test-move-element.mjs && npx tsx test-search-navigation.mjs",
+    "test": "npx tsx test-accessibility.mjs && npx tsx test-providers.mjs && npx tsx test-image-replacer.mjs && npx tsx test-move-element.mjs && npx tsx test-delete-element.mjs && npx tsx test-page-outliner.mjs && npx tsx test-reader-mode.mjs && npx tsx test-search-navigation.mjs && npx tsx test-save-pdf.mjs && npx tsx test-table-capture.mjs && npx tsx test-api-tester.mjs && npx tsx test-broken-link-checker.mjs && npx tsx test-webpage-markdown.mjs && npx tsx test-todo.mjs && npx tsx test-sticky-notes.mjs",
     "test:a11y": "npx tsx test-accessibility.mjs",
-    "zip": "npm run build && cd dist && rm -f ../tool-box.zip && zip -r ../tool-box.zip . -x '*.DS_Store' '*__MACOSX*'"
+    "test:outliner": "npx tsx test-page-outliner.mjs",
+    "test:reader": "npx tsx test-reader-mode.mjs",
+    "test:pdf": "npx tsx test-save-pdf.mjs",
+    "test:table": "npx tsx test-table-capture.mjs",
+    "test:api": "npx tsx test-api-tester.mjs",
+    "test:links": "npx tsx test-broken-link-checker.mjs",
+    "test:markdown": "npx tsx test-webpage-markdown.mjs",
+    "test:todo": "npx tsx test-todo.mjs",
+    "test:notes": "npx tsx test-sticky-notes.mjs",
+    "zip": "npm run build && cd dist && rm -f ../auzaar-pro.zip && zip -r ../auzaar-pro.zip . -x '*.DS_Store' '*__MACOSX*'"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Auzaar Pro · All-in-One Developer Tools",
   "dependencies": {
     "jsqr": "^1.4.0",
     "jszip": "^3.10.2",

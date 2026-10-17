@@ -45,7 +45,7 @@ export function scanPageFonts(): FontsScanResult {
   for (let i = 0; i < allElements.length; i++) {
     const el = allElements[i];
 
-    // Exclude Tool-Box's internal UI elements
+    // Exclude Auzaar Pro's internal UI elements
     if (el.closest('tool-box-root, auzaar-pro-root')) continue;
 
     const tagName = el.tagName.toLowerCase();

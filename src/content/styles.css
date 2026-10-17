@@ -1,4 +1,4 @@
-/* Tool-Box - Encapsulated Shadow DOM Design System */
+/* Auzaar Pro - Encapsulated Shadow DOM Design System */
 
 :host {
   all: initial !important;
@@ -150,4 +150,16 @@ input[type="range"]::-webkit-slider-thumb {
 
 input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.2);
+}
+
+@keyframes auzaar-pulse-lime {
+  0% {
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.45), 0 0 20px rgba(132, 204, 22, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(132, 204, 22, 0.65), 0 0 32px rgba(132, 204, 22, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.45), 0 0 20px rgba(132, 204, 22, 0.25);
+  }
 }
