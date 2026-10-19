@@ -731,7 +731,7 @@ export const ExtractImagesTool: React.FC<ExtractImagesToolProps> = ({
                 }
               }}
             >
-              <Pin size={14} />
+              <Pin size={14} fill={isPinned ? 'currentColor' : 'none'} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
             </button>
           )}
 

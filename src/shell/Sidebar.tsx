@@ -12,6 +12,8 @@ import {
   QrCode,
   PictureInPicture2,
   SquareCode,
+  Pin,
+  LayoutGrid,
 } from 'lucide-react';
 import { ScreenshotTool } from '../tools/screenshot/ScreenshotTool';
 import { ResponsiveViewer } from '../tools/responsive/ResponsiveViewer';
@@ -21,137 +23,187 @@ import { WorldClockTool } from '../tools/world-clock';
 import { QrCodeTool } from '../tools/qr-code';
 import { PictureInPictureTool } from '../tools/picture-in-picture';
 import { JsonFormatterTool } from '../tools/json-formatter';
-import { PageSpeedTool, PageSpeedIcon } from '../tools/page-speed';
-import { WebScrapeTool, WebScrapeIcon } from '../tools/web-scrape';
-import { SeoMetaTool, SeoMetaIcon } from '../tools/seo-meta';
-import { SpeedTestTool, SpeedTestIcon } from '../tools/speed-test';
-import { SiteStackTool, SiteStackIcon } from '../tools/site-stack';
+import { PageSpeedTool } from '../tools/page-speed';
+import { WebScrapeTool } from '../tools/web-scrape';
+import { SeoMetaTool } from '../tools/seo-meta';
+import { SpeedTestTool } from '../tools/speed-test';
+import { SiteStackTool } from '../tools/site-stack';
 import {
   ExportElementTool,
   ExportHighlightOverlay,
-  ExportElementIcon,
   ExtractedElementData,
 } from '../tools/export-element';
-import { ColorPaletteTool, ColorPaletteIcon } from '../tools/color-palette';
-import { ListFontsTool, ListFontsIcon } from '../tools/list-fonts';
-import { RulerMeasureTool, RulerMeasureIcon } from '../tools/ruler-measure';
-import { UrlOpenerTool, UrlOpenerIcon } from '../tools/url-opener';
-import { CookieEditorTool, CookieEditorIcon } from '../tools/cookie-editor';
-import { CssInspectorTool, CssInspectorIcon } from '../tools/css-inspector';
-import { LayoutToolsTool, LayoutToolsIcon } from '../tools/layout-tools';
-import { AccessibilityTool, AccessibilityIcon } from '../tools/accessibility';
-import { AiAssistantTool, AiAssistantIcon } from '../tools/ai-assistant';
-import { FontChangerTool, FontChangerIcon } from '../tools/font-changer';
-import { PatternBackgroundTool, PatternBackgroundIcon } from '../tools/pattern-background';
-import { DarkModeTool, DarkModeIcon } from '../tools/dark-mode';
-import { CodeInjectionTool, CodeInjectionIcon } from '../tools/code-injection';
-import { LiveTextEditorTool, LiveTextEditorIcon } from '../tools/live-text-editor';
-import { ImageReplacerTool, ImageReplacerIcon } from '../tools/image-replacer';
-import { MoveElementTool, MoveElementIcon } from '../tools/move-element';
-import { DeleteElementTool, DeleteElementIcon } from '../tools/delete-element';
-import { PageOutlinerTool, PageOutlinerIcon } from '../tools/page-outliner';
-import { ReaderModeTool, ReaderModeIcon } from '../tools/reader-mode';
-import { SavePdfTool, SavePdfIcon } from '../tools/save-pdf';
-import { TableCaptureTool, TableCaptureIcon } from '../tools/table-capture';
-import { ApiTesterTool, ApiTesterIcon } from '../tools/api-tester';
-import { BrokenLinkCheckerTool, BrokenLinkIcon } from '../tools/broken-link-checker';
-import { WebpageMarkdownTool, WebpageMarkdownIcon } from '../tools/webpage-markdown';
-import { TodoTool, TodoIcon } from '../tools/todo';
-import { StickyNotesTool, StickyNotesIcon } from '../tools/sticky-notes';
+import { ColorPaletteTool } from '../tools/color-palette';
+import { ListFontsTool } from '../tools/list-fonts';
+import { RulerMeasureTool } from '../tools/ruler-measure';
+import { UrlOpenerTool } from '../tools/url-opener';
+import { CookieEditorTool } from '../tools/cookie-editor';
+import { CssInspectorTool } from '../tools/css-inspector';
+import { LayoutToolsTool } from '../tools/layout-tools';
+import { AccessibilityTool } from '../tools/accessibility';
+import { AiAssistantTool } from '../tools/ai-assistant';
+import { FontChangerTool } from '../tools/font-changer';
+import { PatternBackgroundTool } from '../tools/pattern-background';
+import { DarkModeTool } from '../tools/dark-mode';
+import { CodeInjectionTool } from '../tools/code-injection';
+import { LiveTextEditorTool } from '../tools/live-text-editor';
+import { ImageReplacerTool } from '../tools/image-replacer';
+import { MoveElementTool } from '../tools/move-element';
+import { DeleteElementTool } from '../tools/delete-element';
+import { PageOutlinerTool } from '../tools/page-outliner';
+import { ReaderModeTool } from '../tools/reader-mode';
+import { SavePdfTool } from '../tools/save-pdf';
+import { TableCaptureTool } from '../tools/table-capture';
+import { ApiTesterTool } from '../tools/api-tester';
+import { BrokenLinkCheckerTool } from '../tools/broken-link-checker';
+import { WebpageMarkdownTool } from '../tools/webpage-markdown';
+import { TodoTool } from '../tools/todo';
+import { StickyNotesTool } from '../tools/sticky-notes';
+import { TabManagerTool } from '../tools/tab-manager';
+import { ClearBrowsingDataTool } from '../tools/clear-browsing-data';
+import { EmailFinderTool } from '../tools/email-finder';
+import { EncoderDecoderTool } from '../tools/encoder-decoder';
+import { SubredditInsightsTool } from '../tools/subreddit-insights';
+import { RedditUserAnalyzerTool } from '../tools/reddit-user-analyzer';
+import { CrossPostFinderTool } from '../tools/cross-post-finder';
 import { SettingsPanel } from './SettingsPanel';
+import { LockedFeatureOverlay } from '../licensing/LockedFeatureOverlay';
+import { LicenseState } from '../licensing/types';
+import { initOrValidateTrial, canAccessTool } from '../licensing/licenseEngine';
+import { TOOLBOX_TOOLS, USE_CASE_CATEGORIES } from '../tools/registry';
+import { UseCaseCategory } from '../tools/types';
+import { getToolIcon } from '../tools/toolIcons';
+import {
+  getPinnedToolsSync,
+  togglePinTool,
+  subscribeToPinnedTools,
+  DEFAULT_PINNED_TOOLS,
+} from '../tools/pinManager';
+import { ToolsCatalog } from './ToolsCatalog';
 
-interface SidebarProps {
+export interface SidebarProps {
   isOpen: boolean;
   initialToolId?: string | null;
   onClose: () => void;
   onSetTransientHide: (hide: boolean) => void;
+  targetRedditUser?: string;
 }
 
-interface ToolDef {
+export interface ToolDef {
   id: string;
   name: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<any>;
   section: 'pinned' | 'inspect';
+  useCaseCategory?: UseCaseCategory;
 }
 
-// Working features: Page Speed, Web Scrape, JSON Formatter, Picture-in-Picture, QR Code, World Clock, Color Picker, Extract Images, Responsive Viewer, Screenshot, and Settings
 const SIDEBAR_TOOLS: ToolDef[] = [
-  // PINNED TOOLS
-  { id: 'ai-assistant', name: 'AI Assistant', icon: AiAssistantIcon, section: 'pinned' },
-  { id: 'accessibility', name: 'Accessibility', icon: AccessibilityIcon, section: 'pinned' },
-  { id: 'layout-tools', name: 'Layout Tools', icon: LayoutToolsIcon, section: 'pinned' },
-  { id: 'css-inspector', name: 'CSS Inspector', icon: CssInspectorIcon, section: 'pinned' },
-  { id: 'cookie-editor', name: 'Cookie Editor', icon: CookieEditorIcon, section: 'pinned' },
-  { id: 'url-opener', name: 'URL Opener', icon: UrlOpenerIcon, section: 'pinned' },
-  { id: 'ruler-measure', name: 'Ruler & Measure', icon: RulerMeasureIcon, section: 'pinned' },
-  { id: 'live-text-editor', name: 'Live Text Editor', icon: LiveTextEditorIcon, section: 'pinned' },
-  { id: 'code-injection', name: 'Code Injection', icon: CodeInjectionIcon, section: 'pinned' },
-  { id: 'dark-mode', name: 'Dark Mode', icon: DarkModeIcon, section: 'pinned' },
-  { id: 'pattern-background', name: 'Pattern Background', icon: PatternBackgroundIcon, section: 'pinned' },
-  { id: 'font-changer', name: 'Font Changer', icon: FontChangerIcon, section: 'pinned' },
-  { id: 'list-fonts', name: 'List Fonts', icon: ListFontsIcon, section: 'pinned' },
-  { id: 'color-palette', name: 'Color Palette', icon: ColorPaletteIcon, section: 'pinned' },
-  { id: 'export-element', name: 'Export Element', icon: ExportElementIcon, section: 'pinned' },
-  { id: 'site-stack', name: 'Site Stack', icon: SiteStackIcon, section: 'pinned' },
-  { id: 'speed-test', name: 'Speed Test', icon: SpeedTestIcon, section: 'pinned' },
-  { id: 'page-speed', name: 'Page Speed', icon: PageSpeedIcon, section: 'pinned' },
-  { id: 'web-scrape', name: 'Web Scrape', icon: WebScrapeIcon, section: 'pinned' },
-  { id: 'seo-meta', name: 'SEO Meta', icon: SeoMetaIcon, section: 'pinned' },
-  { id: 'json-formatter', name: 'JSON Formatter', icon: SquareCode, section: 'pinned' },
-  { id: 'picture-in-picture', name: 'Picture-in-Picture', icon: PictureInPicture2, section: 'pinned' },
-  { id: 'qr-code', name: 'QR Code', icon: QrCode, section: 'pinned' },
-  { id: 'world-clock', name: 'World Clock', icon: Clock, section: 'pinned' },
-  { id: 'color-picker', name: 'Color Picker', icon: Pipette, section: 'pinned' },
-  { id: 'extract-images', name: 'Extract Images', icon: ImageIcon, section: 'pinned' },
-  { id: 'image-replacer', name: 'Image Replacer', icon: ImageReplacerIcon, section: 'pinned' },
-  { id: 'move-element', name: 'Move Element', icon: MoveElementIcon, section: 'pinned' },
-  { id: 'delete-element', name: 'Delete Element', icon: DeleteElementIcon, section: 'pinned' },
-  { id: 'page-outliner', name: 'Page Outliner', icon: PageOutlinerIcon, section: 'pinned' },
-  { id: 'reader-mode', name: 'Reader Mode', icon: ReaderModeIcon, section: 'pinned' },
-  { id: 'save-pdf', name: 'Save as PDF', icon: SavePdfIcon, section: 'pinned' },
-  { id: 'table-capture', name: 'Table Capture', icon: TableCaptureIcon, section: 'pinned' },
-  { id: 'api-tester', name: 'API Tester', icon: ApiTesterIcon, section: 'pinned' },
-  { id: 'broken-link-checker', name: 'Broken Link Checker', icon: BrokenLinkIcon, section: 'pinned' },
-  { id: 'webpage-markdown', name: 'Webpage → Markdown', icon: WebpageMarkdownIcon, section: 'pinned' },
-  { id: 'todo', name: 'Todo', icon: TodoIcon, section: 'pinned' },
-  { id: 'sticky-notes', name: 'Sticky Notes', icon: StickyNotesIcon, section: 'pinned' },
-  { id: 'responsive-viewer', name: 'Responsive Viewer', icon: Smartphone, section: 'pinned' },
-  { id: 'screenshot', name: 'Screenshot', icon: Camera, section: 'pinned' },
-
-  // SETTINGS
-  { id: 'settings', name: 'Settings', icon: Settings, section: 'inspect' },
+  ...TOOLBOX_TOOLS.map((t) => ({
+    id: t.id,
+    name: t.name,
+    icon: getToolIcon(t.id),
+    section: 'pinned' as const,
+    useCaseCategory: t.useCaseCategory,
+  })),
+  { id: 'settings', name: 'Settings', icon: Settings, section: 'inspect' as const },
 ];
+
+// Persist tools list scroll position across sidebar toggle and tool lifecycle
+let persistentSidebarScrollTop = 0;
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   initialToolId = null,
   onClose,
   onSetTransientHide,
+  targetRedditUser,
 }) => {
   // When activeToolId is non-null (e.g. 'screenshot' or 'settings'), dock is compact (52px) and tool panel is open.
   // When activeToolId is null, sidebar extends to 214px with search and tool list.
   const [activeToolId, setActiveToolId] = useState<string | null>(initialToolId);
   const [lastUsedToolId, setLastUsedToolId] = useState<string | null>(null);
-  const [isPinned, setIsPinned] = useState<boolean>(() => {
-    try {
-      const persisted = sessionStorage.getItem('toolbox_persist_pinned') || sessionStorage.getItem('auzaar_persist_pinned');
-      if (persisted !== null) {
-        sessionStorage.removeItem('toolbox_persist_pinned');
-        sessionStorage.removeItem('auzaar_persist_pinned');
-        return persisted === 'true';
-      }
-    } catch {}
-    return false;
-  });
   const [isOverlayActive, setIsOverlayActive] = useState<boolean>(false);
   const [hoveredToolId, setHoveredToolId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const selectedItemRef = useRef<HTMLButtonElement | null>(null);
+  const searchListRef = useRef<HTMLDivElement | null>(null);
+  const isNavigatingKeyboardRef = useRef<boolean>(false);
   const [isJsonFullScreen, setIsJsonFullScreen] = useState<boolean>(false);
   const [isExportPicking, setIsExportPicking] = useState<boolean>(false);
   const [lastExportedData, setLastExportedData] = useState<ExtractedElementData | null>(null);
+
+  // Trial and Licensing Access Control State
+  const [licenseState, setLicenseState] = useState<LicenseState>(() => {
+    const trial = initOrValidateTrial();
+    return {
+      status: 'trial',
+      plan: 'trial',
+      machineId: trial.machineId,
+      trial,
+    };
+  });
+  const [lockedFeatureTool, setLockedFeatureTool] = useState<{ id: string; name: string } | null>(null);
+
+  // Initialize and synchronize 7-day trial and license state
+  useEffect(() => {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get(['auzaar_license_state', 'auzaar_trial_state'], (res: Record<string, any>) => {
+          const storedState = res?.auzaar_license_state as LicenseState | undefined;
+          if (storedState) {
+            const loadedTrial = initOrValidateTrial(
+              storedState.trial || res.auzaar_trial_state
+            );
+            setLicenseState({
+              ...storedState,
+              trial: loadedTrial,
+            });
+          } else if (res?.auzaar_trial_state) {
+            const validatedTrial = initOrValidateTrial(res.auzaar_trial_state);
+            const newState: LicenseState = {
+              status: 'trial',
+              plan: 'trial',
+              machineId: validatedTrial.machineId,
+              trial: validatedTrial,
+            };
+            setLicenseState(newState);
+            chrome.storage.local.set({ auzaar_license_state: newState });
+          } else {
+            const newTrial = initOrValidateTrial();
+            const newState: LicenseState = {
+              status: 'trial',
+              plan: 'trial',
+              machineId: newTrial.machineId,
+              trial: newTrial,
+            };
+            setLicenseState(newState);
+            chrome.storage.local.set({
+              auzaar_license_state: newState,
+              auzaar_trial_state: newTrial,
+            });
+            if (chrome.storage.sync) {
+              chrome.storage.sync.set({
+                auzaar_license_state: newState,
+                auzaar_trial_state: newTrial,
+              }).catch(() => {});
+            }
+          }
+        });
+
+        const storageListener = (changes: { [key: string]: chrome.storage.StorageChange }) => {
+          if (changes.auzaar_license_state?.newValue) {
+            setLicenseState(changes.auzaar_license_state.newValue as LicenseState);
+          }
+        };
+        chrome.storage.onChanged.addListener(storageListener);
+        return () => {
+          chrome.storage.onChanged.removeListener(storageListener);
+        };
+      }
+    } catch {}
+  }, []);
 
   // Floating draggable popup state
   const [panelPosition, setPanelPosition] = useState<{ x: number; y: number } | null>(null);
@@ -317,6 +369,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   useEffect(() => {
     if (initialToolId !== undefined) {
+      if (initialToolId && initialToolId !== 'settings') {
+        const access = canAccessTool(initialToolId, licenseState);
+        if (!access.allowed) {
+          const toolDef = SIDEBAR_TOOLS.find((t) => t.id === initialToolId);
+          setLockedFeatureTool({ id: initialToolId, name: toolDef?.name || initialToolId });
+          return;
+        }
+      }
       setActiveToolId(initialToolId);
       if (initialToolId && initialToolId !== 'settings') {
         setLastUsedToolId(initialToolId);
@@ -330,12 +390,58 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [initialToolId]);
 
-  // Live search filtering across available tools
+  const [pinnedToolIds, setPinnedToolIds] = useState<string[]>(getPinnedToolsSync);
+
+  useEffect(() => {
+    return subscribeToPinnedTools((updated) => {
+      setPinnedToolIds(updated);
+    });
+  }, []);
+
+  const isPinned = Boolean(activeToolId && pinnedToolIds.includes(activeToolId));
+
+  const handleTogglePin = (toolIdOrEvent?: string | React.MouseEvent, e?: React.MouseEvent) => {
+    if (typeof toolIdOrEvent !== 'string' && toolIdOrEvent && 'stopPropagation' in toolIdOrEvent) {
+      toolIdOrEvent.stopPropagation();
+      toolIdOrEvent.preventDefault();
+      if (activeToolId) {
+        togglePinTool(activeToolId);
+      }
+      return;
+    }
+    if (e) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    const targetId = typeof toolIdOrEvent === 'string' ? toolIdOrEvent : activeToolId;
+    if (targetId) {
+      togglePinTool(targetId);
+    }
+  };
+
+  // Live search filtering across available tools (by name or category)
   const query = searchQuery.trim().toLowerCase();
   const filteredTools = useMemo(() => {
     if (!query) return SIDEBAR_TOOLS;
-    return SIDEBAR_TOOLS.filter((t) => t.name.toLowerCase().includes(query));
+    return SIDEBAR_TOOLS.filter(
+      (t) =>
+        t.name.toLowerCase().includes(query) ||
+        (t.useCaseCategory && t.useCaseCategory.toLowerCase().includes(query))
+    );
   }, [query]);
+
+  // Tools to display in compact dock: user-pinned tools (or default 6)
+  const dockTools = useMemo(() => {
+    const list = pinnedToolIds.length > 0 ? pinnedToolIds : DEFAULT_PINNED_TOOLS;
+    const tools: ToolDef[] = [];
+    list.forEach((id) => {
+      const t = SIDEBAR_TOOLS.find((tool) => tool.id === id);
+      if (t && !tools.some((existing) => existing.id === t.id)) {
+        tools.push(t);
+      }
+    });
+    return tools;
+  }, [pinnedToolIds]);
 
   // Reset or initialize selectedIndex when query changes
   useEffect(() => {
@@ -346,21 +452,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [query, filteredTools.length]);
 
-  // Scroll selected item into view when navigating via keyboard
+  const isExtended = activeToolId === null;
+
+  // Preserve tools list scroll position across sidebar toggle and tool lifecycle
   useEffect(() => {
-    if (selectedItemRef.current) {
-      selectedItemRef.current.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      });
+    if (isExtended && searchListRef.current && !query) {
+      searchListRef.current.scrollTop = persistentSidebarScrollTop;
     }
+  }, [isExtended, query]);
+
+  // Scroll selected item into view strictly within the sidebar list when navigating via keyboard
+  useEffect(() => {
+    if (isNavigatingKeyboardRef.current && selectedItemRef.current && searchListRef.current) {
+      const container = searchListRef.current;
+      const item = selectedItemRef.current;
+      const itemTop = item.offsetTop - container.offsetTop;
+      const itemBottom = itemTop + item.offsetHeight;
+      const containerTop = container.scrollTop;
+      const containerBottom = containerTop + container.clientHeight;
+
+      if (itemTop < containerTop) {
+        container.scrollTo({ top: itemTop, behavior: 'smooth' });
+      } else if (itemBottom > containerBottom) {
+        container.scrollTo({ top: itemBottom - container.clientHeight, behavior: 'smooth' });
+      }
+    }
+    isNavigatingKeyboardRef.current = false;
   }, [selectedIndex]);
 
   if (!isOpen) return null;
 
-  const isExtended = activeToolId === null;
-
   const handleToolClick = (toolId: string | null) => {
+    if (toolId && toolId !== 'settings') {
+      const access = canAccessTool(toolId, licenseState);
+      if (!access.allowed) {
+        const toolDef = SIDEBAR_TOOLS.find((t) => t.id === toolId);
+        setLockedFeatureTool({ id: toolId, name: toolDef?.name || toolId });
+        return;
+      }
+    }
     setActiveToolId(toolId);
     if (toolId && toolId !== 'settings') {
       setLastUsedToolId(toolId);
@@ -387,6 +517,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (filteredTools.length === 0) return;
+      isNavigatingKeyboardRef.current = true;
       setSelectedIndex((prev) => {
         if (prev === -1) return 0;
         return (prev + 1) % filteredTools.length;
@@ -394,6 +525,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (filteredTools.length === 0) return;
+      isNavigatingKeyboardRef.current = true;
       setSelectedIndex((prev) => {
         if (prev <= 0) return filteredTools.length - 1;
         return prev - 1;
@@ -407,6 +539,138 @@ export const Sidebar: React.FC<SidebarProps> = ({
         handleToolClick(filteredTools[0].id);
       }
     }
+  };
+
+  const renderToolRow = (tool: ToolDef, isPinnedSection: boolean = false) => {
+    const IconComp = tool.icon;
+    const isHovered = hoveredToolId === (isPinnedSection ? `pinned-${tool.id}` : tool.id);
+    const isLastUsed = lastUsedToolId === tool.id;
+    const isActive = activeToolId === tool.id;
+    const filteredIndex = filteredTools.findIndex((t) => t.id === tool.id);
+    const isSelected = selectedIndex === filteredIndex;
+    const isCurrentlyPinned = pinnedToolIds.includes(tool.id);
+
+    return (
+      <button
+        key={isPinnedSection ? `pinned-${tool.id}` : tool.id}
+        id={`tool-option-${isPinnedSection ? 'pinned-' : ''}${tool.id}`}
+        role="option"
+        aria-selected={isSelected}
+        ref={isSelected ? selectedItemRef : null}
+        title={isLastUsed ? `${tool.name} · last used` : tool.name}
+        onClick={() => handleToolClick(tool.id)}
+        onMouseEnter={() => {
+          setHoveredToolId(isPinnedSection ? `pinned-${tool.id}` : tool.id);
+        }}
+        onMouseLeave={() => setHoveredToolId(null)}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          width: '100%',
+          height: 32,
+          padding: '0 8px',
+          borderRadius: 8,
+          border: isSelected
+            ? '1px solid rgba(129, 140, 248, 0.45)'
+            : '1px solid transparent',
+          background: isActive
+            ? 'rgba(99, 102, 241, 0.22)'
+            : isSelected
+            ? 'rgba(99, 102, 241, 0.16)'
+            : isHovered
+            ? 'rgba(255, 255, 255, 0.06)'
+            : 'transparent',
+          color: isActive || isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#cbd5e1',
+          cursor: 'pointer',
+          textAlign: 'left',
+          transition: 'background 0.12s ease, color 0.12s ease, border-color 0.12s ease',
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <IconComp
+            size={15}
+            strokeWidth={1.8}
+            color={isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8'}
+            style={{
+              flexShrink: 0,
+              color: isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8',
+              transition: 'color 0.12s ease',
+            }}
+          />
+          <span
+            style={{
+              fontSize: 12.5,
+              fontWeight: isSelected || isActive ? 600 : 500,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {tool.name}
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {isSelected && (
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 600,
+                color: 'rgba(129, 140, 248, 0.9)',
+                fontFamily: 'monospace',
+                padding: '1px 5px',
+                borderRadius: 4,
+                background: 'rgba(99, 102, 241, 0.18)',
+                border: '1px solid rgba(129, 140, 248, 0.3)',
+              }}
+            >
+              ↵
+            </span>
+          )}
+          {isLastUsed && !isSelected && (
+            <span
+              style={{
+                width: 5.5,
+                height: 5.5,
+                borderRadius: '50%',
+                background: '#ffffff',
+                flexShrink: 0,
+                marginRight: 2,
+              }}
+            />
+          )}
+          <span
+            role="button"
+            tabIndex={-1}
+            onClick={(e) => handleTogglePin(tool.id, e)}
+            title={isCurrentlyPinned ? 'Unpin tool' : 'Pin tool'}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 20,
+              height: 20,
+              borderRadius: 4,
+              border: 'none',
+              background: isCurrentlyPinned ? 'rgba(99, 102, 241, 0.22)' : 'transparent',
+              color: isCurrentlyPinned ? '#818cf8' : '#64748b',
+              cursor: 'pointer',
+              opacity: isCurrentlyPinned || isHovered || isSelected ? 1 : 0,
+              transition: 'opacity 0.15s ease, background 0.15s ease, color 0.15s ease',
+            }}
+          >
+            <Pin
+              size={11}
+              style={{
+                transform: isCurrentlyPinned ? 'none' : 'rotate(45deg)',
+                fill: isCurrentlyPinned ? 'currentColor' : 'none',
+              }}
+            />
+          </span>
+        </div>
+      </button>
+    );
   };
 
   const isHiddenForPicker = isOverlayActive || isExportPicking;
@@ -567,7 +831,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedIndex(-1);
-                    searchInputRef.current?.focus();
+                    searchInputRef.current?.focus({ preventScroll: true });
                   }}
                   style={{
                     background: 'none',
@@ -585,10 +849,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Independently Scrollable Features List */}
             <div
+              ref={searchListRef}
               id="auzaar-pro-search-list"
               role="listbox"
               aria-label="Tool suggestions"
               className="auzaar-custom-scrollbar"
+              onScroll={(e) => {
+                if (!query) {
+                  persistentSidebarScrollTop = e.currentTarget.scrollTop;
+                }
+              }}
               style={{
                 flex: 1,
                 minHeight: 0,
@@ -603,130 +873,105 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 paddingRight: 4,
               }}
             >
-              {/* PINNED SECTION (All Available Tools) */}
-              {filteredTools.some((t) => t.section === 'pinned') && (
-                <>
-                  <div
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      color: '#64748b',
-                      letterSpacing: '0.06em',
-                      padding: '6px 8px 3px 8px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    PINNED
+              {/* DEDICATED PINNED TOOLS SECTION */}
+              <div
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: '#64748b',
+                  letterSpacing: '0.06em',
+                  padding: '6px 8px 3px 8px',
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <Pin size={10} style={{ color: '#818cf8', fill: '#818cf8' }} />
+                  PINNED TOOLS
+                </span>
+                {pinnedToolIds.length > 0 && (
+                  <span style={{ fontSize: 9.5, color: '#475569', fontWeight: 600 }}>
+                    {pinnedToolIds.length}
+                  </span>
+                )}
+              </div>
+
+              {/* Pinned tools: matching search or full pinned list */}
+              {(() => {
+                const pinnedMatching = pinnedToolIds
+                  .map((id) => SIDEBAR_TOOLS.find((t) => t.id === id))
+                  .filter((t): t is ToolDef => {
+                    if (!t) return false;
+                    if (!query) return true;
+                    return Boolean(
+                      t.name.toLowerCase().includes(query) ||
+                      (t.useCaseCategory && t.useCaseCategory.toLowerCase().includes(query))
+                    );
+                  });
+
+                if (pinnedMatching.length > 0) {
+                  return pinnedMatching.map((tool) => renderToolRow(tool, true));
+                }
+
+                if (!query) {
+                  return (
+                    <div
+                      style={{
+                        padding: '8px 10px',
+                        fontSize: 11,
+                        color: '#64748b',
+                        fontStyle: 'italic',
+                        textAlign: 'center',
+                        borderRadius: 6,
+                        background: 'rgba(255, 255, 255, 0.02)',
+                        border: '1px dashed rgba(255, 255, 255, 0.08)',
+                        margin: '2px 4px 6px 4px',
+                      }}
+                    >
+                      No pinned tools. Pin any tool below for quick access.
+                    </div>
+                  );
+                }
+
+                return null;
+              })()}
+
+              {/* USE-CASE CATEGORIES */}
+              {USE_CASE_CATEGORIES.map((category) => {
+                const categoryTools = filteredTools.filter(
+                  (t) => t.section === 'pinned' && t.useCaseCategory === category
+                );
+                if (categoryTools.length === 0) return null;
+
+                return (
+                  <div key={category} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <div
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        color: '#64748b',
+                        letterSpacing: '0.06em',
+                        padding: '10px 8px 3px 8px',
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span>{category}</span>
+                      <span style={{ fontSize: 9.5, color: '#475569', fontWeight: 600 }}>
+                        {categoryTools.length}
+                      </span>
+                    </div>
+
+                    {categoryTools.map((tool) => renderToolRow(tool, false))}
                   </div>
-
-                  {filteredTools
-                    .filter((t) => t.section === 'pinned')
-                    .map((tool) => {
-                      const IconComp = tool.icon;
-                      const isHovered = hoveredToolId === tool.id;
-                      const isLastUsed = lastUsedToolId === tool.id;
-                      const isActive = activeToolId === tool.id;
-                      const filteredIndex = filteredTools.findIndex((t) => t.id === tool.id);
-                      const isSelected = selectedIndex === filteredIndex;
-
-                      return (
-                        <button
-                          key={tool.id}
-                          id={`tool-option-${tool.id}`}
-                          role="option"
-                          aria-selected={isSelected}
-                          ref={isSelected ? selectedItemRef : null}
-                          title={isLastUsed ? `${tool.name} · last used` : tool.name}
-                          onClick={() => handleToolClick(tool.id)}
-                          onMouseEnter={() => {
-                            setHoveredToolId(tool.id);
-                            setSelectedIndex(filteredIndex);
-                          }}
-                          onMouseLeave={() => setHoveredToolId(null)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            width: '100%',
-                            height: 32,
-                            padding: '0 8px',
-                            borderRadius: 8,
-                            border: isSelected
-                              ? '1px solid rgba(129, 140, 248, 0.45)'
-                              : '1px solid transparent',
-                            background: isActive
-                              ? 'rgba(99, 102, 241, 0.22)'
-                              : isSelected
-                              ? 'rgba(99, 102, 241, 0.16)'
-                              : isHovered
-                              ? 'rgba(255, 255, 255, 0.06)'
-                              : 'transparent',
-                            color: isActive || isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#cbd5e1',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background 0.12s ease, color 0.12s ease, border-color 0.12s ease',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                            <IconComp
-                              size={15}
-                              strokeWidth={1.8}
-                              color={isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8'}
-                              style={{
-                                flexShrink: 0,
-                                color: isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8',
-                                transition: 'color 0.12s ease',
-                              }}
-                            />
-                            <span
-                              style={{
-                                fontSize: 12.5,
-                                fontWeight: isSelected || isActive ? 600 : 500,
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {tool.name}
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                            {isSelected && (
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: 600,
-                                  color: 'rgba(129, 140, 248, 0.9)',
-                                  fontFamily: 'monospace',
-                                  padding: '1px 5px',
-                                  borderRadius: 4,
-                                  background: 'rgba(99, 102, 241, 0.18)',
-                                  border: '1px solid rgba(129, 140, 248, 0.3)',
-                                }}
-                              >
-                                ↵
-                              </span>
-                            )}
-                            {isLastUsed && !isSelected && (
-                              <span
-                                style={{
-                                  width: 5.5,
-                                  height: 5.5,
-                                  borderRadius: '50%',
-                                  background: '#ffffff',
-                                  flexShrink: 0,
-                                  marginRight: 4,
-                                }}
-                              />
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                </>
-              )}
+                );
+              })}
 
               {/* No matching tools found */}
               {filteredTools.length === 0 && (
@@ -788,7 +1033,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => handleToolClick(tool.id)}
                         onMouseEnter={() => {
                           setHoveredToolId(tool.id);
-                          setSelectedIndex(filteredIndex);
                         }}
                         onMouseLeave={() => setHoveredToolId(null)}
                         style={{
@@ -939,7 +1183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 padding: '2px 0',
               }}
             >
-              {SIDEBAR_TOOLS.filter((t) => t.section === 'pinned').map((tool) => {
+              {dockTools.map((tool) => {
                 const IconComp = tool.icon;
                 const isActive = activeToolId === tool.id;
                 const isHovered = hoveredToolId === tool.id;
@@ -995,6 +1239,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </button>
                 );
               })}
+
+              {/* All Tools Catalog Button */}
+              <button
+                onClick={() => setActiveToolId((prev) => (prev === 'tools-catalog' ? null : 'tools-catalog'))}
+                title="Browse All Tools Catalog"
+                onMouseEnter={() => setHoveredToolId('tools-catalog')}
+                onMouseLeave={() => setHoveredToolId(null)}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background:
+                    activeToolId === 'tools-catalog'
+                      ? 'rgba(99, 102, 241, 0.22)'
+                      : hoveredToolId === 'tools-catalog'
+                      ? 'rgba(255, 255, 255, 0.08)'
+                      : 'transparent',
+                  border:
+                    activeToolId === 'tools-catalog'
+                      ? '1px solid rgba(99, 102, 241, 0.45)'
+                      : '1px solid transparent',
+                  color:
+                    activeToolId === 'tools-catalog'
+                      ? '#818cf8'
+                      : hoveredToolId === 'tools-catalog'
+                      ? '#ffffff'
+                      : '#94a3b8',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'all 0.15s ease',
+                  flexShrink: 0,
+                }}
+              >
+                <LayoutGrid size={18} strokeWidth={1.85} />
+              </button>
             </div>
 
             {/* Bottom Section: Settings & Expand Sidebar */}
@@ -1096,7 +1377,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
 
       {/* 2. Tool Panel (Attached directly to the left of the dock when a panel tool is active) */}
-      {!isExtended && activeToolId && activeToolId !== 'responsive-viewer' && activeToolId !== 'web-scrape' && activeToolId !== 'reader-mode' && activeToolId !== 'save-pdf' && activeToolId !== 'webpage-markdown' && (
+      {!isExtended && activeToolId && activeToolId !== 'responsive-viewer' && activeToolId !== 'web-scrape' && activeToolId !== 'reader-mode' && activeToolId !== 'save-pdf' && activeToolId !== 'webpage-markdown' && activeToolId !== 'tab-manager' && activeToolId !== 'encoder-decoder' && activeToolId !== 'subreddit-insights' && activeToolId !== 'reddit-user-analyzer' && activeToolId !== 'cross-post-finder' && activeToolId !== 'settings' && activeToolId !== 'tools-catalog' && (
         <div
           ref={toolPanelRef}
           onMouseDown={handlePanelMouseDown}
@@ -1161,7 +1442,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   activeToolId === 'api-tester' ||
                   activeToolId === 'broken-link-checker' ||
                   activeToolId === 'todo' ||
-                  activeToolId === 'sticky-notes'
+                  activeToolId === 'sticky-notes' ||
+                  activeToolId === 'clear-browsing-data' ||
+                  activeToolId === 'email-finder'
                 ? 390
                 : 340,
             height: panelPosition
@@ -1207,7 +1490,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1216,7 +1499,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1225,7 +1508,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1234,7 +1517,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1243,7 +1526,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1252,7 +1535,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1261,7 +1544,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1270,7 +1553,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1279,7 +1562,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1288,7 +1571,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1297,7 +1580,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1306,7 +1589,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1315,7 +1598,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1324,7 +1607,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1333,7 +1616,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
               onStartPicker={() => setIsExportPicking(true)}
               lastExported={lastExportedData}
             />
@@ -1344,7 +1627,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1353,7 +1636,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1362,7 +1645,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1371,7 +1654,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1380,7 +1663,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
               isFullScreen={isJsonFullScreen}
               onToggleFullScreen={() => setIsJsonFullScreen((prev) => !prev)}
             />
@@ -1391,7 +1674,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1400,7 +1683,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1409,7 +1692,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1418,7 +1701,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1427,7 +1710,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1436,7 +1719,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1445,7 +1728,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1454,7 +1737,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1463,7 +1746,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1472,7 +1755,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1481,7 +1764,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1490,7 +1773,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1499,7 +1782,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1508,7 +1791,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
+            />
+          )}
+
+          {activeToolId === 'clear-browsing-data' && (
+            <ClearBrowsingDataTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={handleTogglePin}
+            />
+          )}
+
+          {activeToolId === 'email-finder' && (
+            <EmailFinderTool
+              onClose={() => setActiveToolId(null)}
+              onSwitchTool={() => setActiveToolId('settings')}
+              isPinned={isPinned}
+              onTogglePin={handleTogglePin}
             />
           )}
 
@@ -1518,14 +1819,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClose={() => setActiveToolId(null)}
               onSwitchTool={() => setActiveToolId('settings')}
               isPinned={isPinned}
-              onTogglePin={() => setIsPinned((prev) => !prev)}
+              onTogglePin={handleTogglePin}
               onSetOverlayActive={setIsOverlayActive}
-            />
-          )}
-
-          {activeToolId === 'settings' && (
-            <SettingsPanel
-              onClose={() => setActiveToolId(null)}
             />
           )}
         </div>
@@ -1543,7 +1838,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <ReaderModeTool
           onClose={() => setActiveToolId(null)}
           isPinned={isPinned}
-          onTogglePin={() => setIsPinned((prev) => !prev)}
+          onTogglePin={handleTogglePin}
         />
       )}
 
@@ -1552,7 +1847,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <SavePdfTool
           onClose={() => setActiveToolId(null)}
           isPinned={isPinned}
-          onTogglePin={() => setIsPinned((prev) => !prev)}
+          onTogglePin={handleTogglePin}
         />
       )}
 
@@ -1561,7 +1856,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <WebpageMarkdownTool
           onClose={() => setActiveToolId(null)}
           isPinned={isPinned}
-          onTogglePin={() => setIsPinned((prev) => !prev)}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* Tab Manager Tool (Comprehensive Tab Manager Workspace) */}
+      {activeToolId === 'tab-manager' && (
+        <TabManagerTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* Encoder / Decoder Tool (Screenshots 1 & 2) */}
+      {activeToolId === 'encoder-decoder' && (
+        <EncoderDecoderTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* Subreddit Insights Tool (Screenshots 1, 2, 3) */}
+      {activeToolId === 'subreddit-insights' && (
+        <SubredditInsightsTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* Reddit User Analyzer Tool (Screenshots 1 & 2) */}
+      {activeToolId === 'reddit-user-analyzer' && (
+        <RedditUserAnalyzerTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={handleTogglePin}
+          initialUsername={targetRedditUser}
+        />
+      )}
+
+      {/* Cross-Post Finder Tool (Screenshots 1, 2 & 3) */}
+      {activeToolId === 'cross-post-finder' && (
+        <CrossPostFinderTool
+          onClose={() => setActiveToolId(null)}
+          isPinned={isPinned}
+          onTogglePin={handleTogglePin}
         />
       )}
 
@@ -1571,7 +1912,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClose={() => setActiveToolId(null)}
           onSwitchTool={() => setActiveToolId('settings')}
           isPinned={isPinned}
-          onTogglePin={() => setIsPinned((prev) => !prev)}
+          onTogglePin={handleTogglePin}
         />
       )}
 
@@ -1587,6 +1928,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
           setIsExportPicking(false);
         }}
       />
+
+      {/* 6. Settings Modal Window Dialog (Screenshots 1, 2, 3) */}
+      {activeToolId === 'settings' && (
+        <SettingsPanel
+          onClose={() => setActiveToolId(null)}
+          onSelectTool={(toolId) => handleToolClick(toolId)}
+          isPinned={isPinned}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* 7. Trial Expired Lock Screen Overlay */}
+      {lockedFeatureTool && (
+        <LockedFeatureOverlay
+          toolName={lockedFeatureTool.name}
+          onClose={() => setLockedFeatureTool(null)}
+          onOpenSettings={() => {
+            setLockedFeatureTool(null);
+            setActiveToolId('settings');
+          }}
+        />
+      )}
+
+      {/* 8. Tools Catalog Modal Window */}
+      {activeToolId === 'tools-catalog' && (
+        <ToolsCatalog
+          activeToolId={activeToolId}
+          onSelectTool={(toolId) => handleToolClick(toolId)}
+          onClose={() => setActiveToolId(null)}
+        />
+      )}
     </>
   );
 };

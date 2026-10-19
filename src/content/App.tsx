@@ -5,8 +5,37 @@ import { initAutoApply } from '../tools/dark-mode';
 import { initAutoApplyImageReplacements } from '../tools/image-replacer';
 import { initAutoApplyMoveElements } from '../tools/move-element';
 import { StickyNotesOverlay } from '../tools/sticky-notes';
+import {
+  RedditUserAnalyzerIcon,
+  extractUsernameFromUrl,
+} from '../tools/reddit-user-analyzer';
 
 export const App: React.FC = () => {
+  const [targetRedditUser, setTargetRedditUser] = useState<string | undefined>(undefined);
+  const [detectedProfileUser, setDetectedProfileUser] = useState<string | null>(() => {
+    return typeof window !== 'undefined' ? extractUsernameFromUrl(window.location.href) : null;
+  });
+
+  // Watch for client-side SPA route changes on Reddit
+  useEffect(() => {
+    let lastUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const checkUrl = () => {
+      if (typeof window === 'undefined') return;
+      const current = window.location.href;
+      if (current !== lastUrl) {
+        lastUrl = current;
+        const user = extractUsernameFromUrl(current);
+        setDetectedProfileUser(user);
+      }
+    };
+
+    const interval = setInterval(checkUrl, 500);
+    window.addEventListener('popstate', checkUrl);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('popstate', checkUrl);
+    };
+  }, []);
   const [isOpen, setIsOpen] = useState<boolean>(() => {
     try {
       return (
@@ -59,6 +88,17 @@ export const App: React.FC = () => {
           return !prev;
         });
         sendResponse?.({ status: 'ok', open: !isOpen });
+        return true;
+      }
+      if (message?.type === 'OPEN_TOOL' && message?.toolId) {
+        if (message.toolId === 'reddit-user-analyzer') {
+          const targetUrl = message?.url || (typeof window !== 'undefined' ? window.location.href : '');
+          const detected = extractUsernameFromUrl(targetUrl);
+          setTargetRedditUser(detected || undefined);
+        }
+        setActiveTool(message.toolId);
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
         return true;
       }
       if (message?.type === 'QUICK_SCREENSHOT' || message?.type === 'TRIGGER_CAPTURE_MODE') {
@@ -295,6 +335,51 @@ export const App: React.FC = () => {
         sendResponse?.({ status: 'ok' });
         return true;
       }
+      if (message?.type === 'TAB_MANAGER' || message?.type === 'TRIGGER_TAB_MANAGER') {
+        setActiveTool('tab-manager');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'CLEAR_BROWSING_DATA' || message?.type === 'TRIGGER_CLEAR_BROWSING_DATA') {
+        setActiveTool('clear-browsing-data');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'EMAIL_FINDER' || message?.type === 'TRIGGER_EMAIL_FINDER') {
+        setActiveTool('email-finder');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'ENCODER_DECODER' || message?.type === 'TRIGGER_ENCODER_DECODER') {
+        setActiveTool('encoder-decoder');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'SUBREDDIT_INSIGHTS' || message?.type === 'TRIGGER_SUBREDDIT_INSIGHTS') {
+        setActiveTool('subreddit-insights');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
+      if (message?.type === 'REDDIT_USER_ANALYZER' || message?.type === 'TRIGGER_REDDIT_USER_ANALYZER') {
+        const targetUrl = message?.url || (typeof window !== 'undefined' ? window.location.href : '');
+        const detected = extractUsernameFromUrl(targetUrl);
+        setTargetRedditUser(detected || undefined);
+        setActiveTool('reddit-user-analyzer');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok', detectedUser: detected });
+        return true;
+      }
+      if (message?.type === 'CROSS_POST_FINDER' || message?.type === 'TRIGGER_CROSS_POST_FINDER') {
+        setActiveTool('cross-post-finder');
+        setIsOpen(true);
+        sendResponse?.({ status: 'ok' });
+        return true;
+      }
       return false;
     };
 
@@ -436,6 +521,24 @@ export const App: React.FC = () => {
         e.preventDefault();
         e.stopPropagation();
         setActiveTool('sticky-notes');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+W (⌥⇧W) / Alt+Shift+W for Tab Manager
+      if (e.altKey && e.shiftKey && (e.key === 'w' || e.key === 'W')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('tab-manager');
+        setIsOpen(true);
+        return;
+      }
+
+      // Support Option+Shift+C (⌥⇧C) / Alt+Shift+C for Clear Browsing Data
+      if (e.altKey && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTool('clear-browsing-data');
         setIsOpen(true);
         return;
       }
@@ -607,6 +710,50 @@ export const App: React.FC = () => {
         />
       )}
 
+      {/* Floating Contextual Reddit Profile Pill matching Screenshot 2 */}
+      {detectedProfileUser && activeTool !== 'reddit-user-analyzer' && (
+        <button
+          onClick={() => {
+            setTargetRedditUser(detectedProfileUser);
+            setActiveTool('reddit-user-analyzer');
+            setIsOpen(true);
+          }}
+          title={`Analyze u/${detectedProfileUser} with Auzaar Pro`}
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            right: 24,
+            zIndex: 2147483640,
+            background: 'linear-gradient(135deg, #ff4500 0%, #ea580c 100%)',
+            border: '1px solid rgba(255, 255, 255, 0.2)',
+            borderRadius: 24,
+            padding: '9px 16px',
+            color: '#ffffff',
+            fontSize: 13,
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            cursor: 'pointer',
+            boxShadow: '0 8px 24px rgba(234, 88, 12, 0.45)',
+            fontFamily: "'Inter', -apple-system, sans-serif",
+            userSelect: 'none',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = '0 12px 28px rgba(234, 88, 12, 0.6)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.boxShadow = '0 8px 24px rgba(234, 88, 12, 0.45)';
+          }}
+        >
+          <RedditUserAnalyzerIcon size={16} stroke="#ffffff" />
+          <span>Analyze u/{detectedProfileUser}</span>
+        </button>
+      )}
+
       {/* Main Auzaar Pro Sidebar */}
       {isOpen && (
         <Sidebar
@@ -614,6 +761,7 @@ export const App: React.FC = () => {
           initialToolId={activeTool}
           onClose={() => setIsOpen(false)}
           onSetTransientHide={handleSetTransientHide}
+          targetRedditUser={targetRedditUser}
         />
       )}
     </div>

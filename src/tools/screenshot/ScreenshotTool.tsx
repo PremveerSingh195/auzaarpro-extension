@@ -413,6 +413,7 @@ export const ScreenshotTool: React.FC<ScreenshotToolProps> = ({
           >
             <Pin
               size={14}
+              fill={isPinned ? 'currentColor' : 'none'}
               style={{
                 transform: isPinned ? 'rotate(45deg)' : 'none',
                 transition: 'transform 0.15s ease',

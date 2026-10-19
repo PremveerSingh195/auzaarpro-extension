@@ -1,798 +1,478 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Camera,
   Layers,
-  Crop,
-  FileCode,
-  Sparkles,
+  Search,
+  Pin,
+  X,
   ExternalLink,
-  ChevronRight,
-  Image as ImageIcon,
-  Pipette,
-  Clock,
-  QrCode,
-  PictureInPicture2,
-  SquareCode,
+  Sparkles,
 } from 'lucide-react';
-import { PageSpeedIcon } from '../tools/page-speed/PageSpeedIcon';
-import { WebScrapeIcon } from '../tools/web-scrape';
-import { SeoMetaIcon } from '../tools/seo-meta';
-import { SpeedTestIcon } from '../tools/speed-test';
-import { SiteStackIcon } from '../tools/site-stack';
-import { ExportElementIcon } from '../tools/export-element';
-import { ColorPaletteIcon } from '../tools/color-palette';
-import { ListFontsIcon } from '../tools/list-fonts';
-import { RulerMeasureIcon } from '../tools/ruler-measure';
-import { UrlOpenerIcon } from '../tools/url-opener';
-import { CookieEditorIcon } from '../tools/cookie-editor';
-import { CssInspectorIcon } from '../tools/css-inspector';
-import { LayoutToolsIcon } from '../tools/layout-tools';
-import { AccessibilityIcon } from '../tools/accessibility';
-import { AiAssistantIcon } from '../tools/ai-assistant';
-import { FontChangerIcon } from '../tools/font-changer';
-import { PatternBackgroundIcon } from '../tools/pattern-background';
-import { DarkModeIcon } from '../tools/dark-mode';
-import { CodeInjectionIcon } from '../tools/code-injection';
-import { LiveTextEditorIcon } from '../tools/live-text-editor';
-import { ImageReplacerIcon } from '../tools/image-replacer';
-import { MoveElementIcon } from '../tools/move-element';
-import { DeleteElementIcon } from '../tools/delete-element';
-import { PageOutlinerIcon } from '../tools/page-outliner';
-import { ReaderModeIcon } from '../tools/reader-mode';
-import { SavePdfIcon } from '../tools/save-pdf';
-import { TableCaptureIcon } from '../tools/table-capture';
-import { ApiTesterIcon } from '../tools/api-tester';
-import { BrokenLinkIcon } from '../tools/broken-link-checker';
-import { WebpageMarkdownIcon } from '../tools/webpage-markdown';
-import { TodoIcon } from '../tools/todo';
-import { StickyNotesIcon } from '../tools/sticky-notes';
+import { TOOLBOX_TOOLS, USE_CASE_CATEGORIES } from '../tools/registry';
+import { ToolBoxTool } from '../tools/types';
+import { getToolIcon } from '../tools/toolIcons';
+import {
+  getPinnedToolsSync,
+  togglePinTool,
+  subscribeToPinnedTools,
+} from '../tools/pinManager';
+import './popup.css';
 
 export const Popup: React.FC = () => {
   const [currentTabDomain, setCurrentTabDomain] = useState<string>('');
+  const [currentTabUrl, setCurrentTabUrl] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [pinnedToolIds, setPinnedToolIds] = useState<string[]>(getPinnedToolsSync);
 
   useEffect(() => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.url) {
+      const activeTab = tabs[0];
+      if (activeTab?.url) {
+        setCurrentTabUrl(activeTab.url);
         try {
-          const url = new URL(tabs[0].url);
+          const url = new URL(activeTab.url);
           setCurrentTabDomain(url.hostname);
         } catch {
           setCurrentTabDomain('Active Tab');
         }
       }
     });
+
+    return subscribeToPinnedTools((updated) => {
+      setPinnedToolIds(updated);
+    });
   }, []);
 
-  // Send message to toggle sidebar
+  // Send message to toggle sidebar toolbar on page
   const handleToggleSidebar = () => {
     chrome.runtime.sendMessage({ type: 'TOGGLE_SHELL_ACTIVE_TAB' });
     window.close();
   };
 
-  const handleTriggerQuickCapture = (mode: string) => {
+  // Launch a specific tool in the current tab
+  const handleLaunchTool = (toolId: string) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_CAPTURE_MODE', mode });
+      const tab = tabs[0];
+      if (tab?.id) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: 'OPEN_TOOL',
+          toolId,
+          url: currentTabUrl || tab.url,
+        });
       }
     });
     window.close();
   };
 
-  const handleTriggerAiAssistant = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_AI_ASSISTANT' });
-      }
-    });
-    window.close();
+  // Toggle pinning
+  const handleTogglePin = async (e: React.MouseEvent, toolId: string) => {
+    e.stopPropagation();
+    const updated = await togglePinTool(toolId);
+    setPinnedToolIds(updated);
   };
 
-  const handleTriggerAccessibility = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_ACCESSIBILITY' });
-      }
-    });
-    window.close();
-  };
+  // Filter tools based on search and category
+  const filteredTools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return TOOLBOX_TOOLS.filter((t) => {
+      const toolCat = t.useCaseCategory || 'Developer Tools';
+      const matchesCat =
+        selectedCategory === 'All'
+          ? true
+          : selectedCategory === '📌 Pinned'
+          ? pinnedToolIds.includes(t.id)
+          : toolCat === selectedCategory;
 
-  const handleTriggerLayoutTools = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_LAYOUT_TOOLS' });
-      }
-    });
-    window.close();
-  };
+      if (!matchesCat) return false;
+      if (!q) return true;
 
-  const handleTriggerCssInspector = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_CSS_INSPECTOR' });
-      }
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        toolCat.toLowerCase().includes(q)
+      );
     });
-    window.close();
-  };
+  }, [searchQuery, selectedCategory, pinnedToolIds]);
 
-  const handleTriggerCookieEditor = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_COOKIE_EDITOR' });
-      }
+  // Pinned tools matching search query
+  const matchingPinnedTools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return TOOLBOX_TOOLS.filter((t) => {
+      if (!pinnedToolIds.includes(t.id)) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        (t.useCaseCategory && t.useCaseCategory.toLowerCase().includes(q))
+      );
     });
-    window.close();
-  };
-
-  const handleTriggerUrlOpener = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_URL_OPENER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerRulerMeasure = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_RULER_MEASURE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerLiveTextEditor = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_LIVE_TEXT_EDITOR' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerCodeInjection = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_CODE_INJECTION' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerDarkMode = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_DARK_MODE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerPatternBackground = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_PATTERN_BACKGROUND' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerFontChanger = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_FONT_CHANGER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerListFonts = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_LIST_FONTS' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerColorPalette = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_COLOR_PALETTE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerExportElement = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_EXPORT_ELEMENT' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerPageSpeed = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'PAGE_SPEED' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerWebScrape = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'WEB_SCRAPE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerSeoMeta = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'SEO_META' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerSpeedTest = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'SPEED_TEST' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerSiteStack = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'SITE_STACK' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerMoveElement = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_MOVE_ELEMENT' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerDeleteElement = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_DELETE_ELEMENT' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerPageOutliner = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_PAGE_OUTLINER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerReaderMode = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_READER_MODE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerSavePdf = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_SAVE_PDF' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerTableCapture = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_TABLE_CAPTURE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerApiTester = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_API_TESTER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerBrokenLinkChecker = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_BROKEN_LINK_CHECKER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerWebpageMarkdown = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_WEBPAGE_MARKDOWN' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerTodo = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_TODO' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerStickyNotes = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'TRIGGER_STICKY_NOTES' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerJsonFormatter = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'JSON_FORMATTER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerPictureInPicture = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'PICTURE_IN_PICTURE' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerExtractImages = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'EXTRACT_IMAGES' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerImageReplacer = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'IMAGE_REPLACER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerColorPicker = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'COLOR_PICKER' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerWorldClock = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'WORLD_CLOCK' });
-      }
-    });
-    window.close();
-  };
-
-  const handleTriggerQrCode = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'QR_CODE' });
-      }
-    });
-    window.close();
-  };
+  }, [pinnedToolIds, searchQuery]);
 
   return (
-    <div className="popup-container">
-      {/* Header */}
+    <div className="popup-container" style={{ width: 340, maxHeight: 560, display: 'flex', flexDirection: 'column' }}>
+      {/* 1. Header */}
       <div className="popup-header">
         <div className="popup-logo-wrap">
           <img className="popup-logo" src="icons/icon48.png" alt="Auzaar Pro" />
           <div className="popup-brand">
             Auzaar Pro
+            <span className="popup-badge">Suite</span>
           </div>
         </div>
         <span style={{ fontSize: 11, color: '#64748b' }}>v1.0.0</span>
       </div>
 
-      {/* Main Body */}
-      <div className="popup-body">
-        {/* Toggle Sidebar Button */}
+      {/* 2. Top Action & Search */}
+      <div style={{ padding: '12px 14px 6px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {/* Toggle Toolbar Button */}
         <button className="toggle-btn" onClick={handleToggleSidebar}>
-          <Layers size={16} /> Open Toolbar on Page
+          <Layers size={15} /> Open Toolbar on Page
         </button>
 
-        {/* Quick Capture Options */}
-        <div>
-          <div className="section-label" style={{ marginBottom: 8 }}>
-            Quick Actions
-          </div>
-          <div className="quick-actions-grid">
-            <div className="quick-action-card" onClick={handleTriggerAiAssistant}>
-              <div className="quick-action-title">
-                <AiAssistantIcon size={14} strokeWidth={1.8} />
-                <span>AI Assistant</span>
-              </div>
-              <div className="quick-action-desc">BYOK chat · page context</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerAccessibility}>
-              <div className="quick-action-title">
-                <AccessibilityIcon size={14} strokeWidth={1.8} />
-                <span>Accessibility</span>
-              </div>
-              <div className="quick-action-desc">Contrast · alt text · ARIA</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerLayoutTools}>
-              <div className="quick-action-title">
-                <LayoutToolsIcon size={14} strokeWidth={1.8} />
-                <span>Layout Tools</span>
-              </div>
-              <div className="quick-action-desc">Box model · flex/grid · parents</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerCssInspector}>
-              <div className="quick-action-title">
-                <CssInspectorIcon size={14} strokeWidth={1.8} />
-                <span>CSS Inspector</span>
-              </div>
-              <div className="quick-action-desc">Live styles + computed values</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerCookieEditor}>
-              <div className="quick-action-title">
-                <CookieEditorIcon size={14} strokeWidth={1.8} />
-                <span>Cookie Editor</span>
-              </div>
-              <div className="quick-action-desc">List, edit, add &amp; export cookies</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerUrlOpener}>
-              <div className="quick-action-title">
-                <UrlOpenerIcon size={14} strokeWidth={1.8} />
-                <span>URL Opener</span>
-              </div>
-              <div className="quick-action-desc">Bulk-open URLs &amp; adjust mid-run</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerRulerMeasure}>
-              <div className="quick-action-title">
-                <RulerMeasureIcon size={14} strokeWidth={1.8} />
-                <span>Ruler &amp; Measure</span>
-              </div>
-              <div className="quick-action-desc">Click two points · distance &amp; angle</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerLiveTextEditor}>
-              <div className="quick-action-title">
-                <LiveTextEditorIcon size={14} strokeWidth={1.8} />
-                <span>Live Text Editor</span>
-              </div>
-              <div className="quick-action-desc">Click to edit · track changes · export HTML</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerCodeInjection}>
-              <div className="quick-action-title">
-                <CodeInjectionIcon size={14} strokeWidth={1.8} />
-                <span>Code Injection</span>
-              </div>
-              <div className="quick-action-desc">JS · CSS · HTML · per-domain drafts + snippets</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerDarkMode}>
-              <div className="quick-action-title">
-                <DarkModeIcon size={14} strokeWidth={1.8} />
-                <span>Dark Mode</span>
-              </div>
-              <div className="quick-action-desc">Force dark on any site · per-domain · brightness</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerPatternBackground}>
-              <div className="quick-action-title">
-                <PatternBackgroundIcon size={14} strokeWidth={1.8} />
-                <span>Pattern Background</span>
-              </div>
-              <div className="quick-action-desc">8 patterns · live preview · presets · copy CSS</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerFontChanger}>
-              <div className="quick-action-title">
-                <FontChangerIcon size={14} strokeWidth={1.8} />
-                <span>Font Changer</span>
-              </div>
-              <div className="quick-action-desc">Pick element · 50+ Google Fonts · live preview</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerListFonts}>
-              <div className="quick-action-title">
-                <ListFontsIcon size={14} strokeWidth={1.8} />
-                <span>List Fonts</span>
-              </div>
-              <div className="quick-action-desc">Detect fonts on page &amp; highlight</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerColorPalette}>
-              <div className="quick-action-title">
-                <ColorPaletteIcon size={14} strokeWidth={1.8} />
-                <span>Color Palette</span>
-              </div>
-              <div className="quick-action-desc">Extract all colors &amp; highlight</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerExportElement}>
-              <div className="quick-action-title">
-                <ExportElementIcon size={14} strokeWidth={1.8} />
-                <span>Export Element</span>
-              </div>
-              <div className="quick-action-desc">Pick · HTML + CSS → CodePen</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerSiteStack}>
-              <div className="quick-action-title">
-                <SiteStackIcon size={14} strokeWidth={1.8} />
-                <span>Site Stack</span>
-              </div>
-              <div className="quick-action-desc">Frameworks, CMS &amp; server stack</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerSpeedTest}>
-              <div className="quick-action-title">
-                <SpeedTestIcon size={14} strokeWidth={1.8} />
-                <span>Internet Speed</span>
-              </div>
-              <div className="quick-action-desc">Download, upload &amp; ping test</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerPageSpeed}>
-              <div className="quick-action-title">
-                <PageSpeedIcon size={14} strokeWidth={1.8} />
-                <span>Page Speed</span>
-              </div>
-              <div className="quick-action-desc">Audit Web Vitals &amp; assets</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerWebScrape}>
-              <div className="quick-action-title">
-                <WebScrapeIcon size={14} strokeWidth={1.8} />
-                <span>Web Scrape</span>
-              </div>
-              <div className="quick-action-desc">Auto-detect &amp; scrape data</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerSeoMeta}>
-              <div className="quick-action-title">
-                <SeoMetaIcon size={14} strokeWidth={1.8} />
-                <span>SEO Meta</span>
-              </div>
-              <div className="quick-action-desc">On-page audit &amp; meta tags</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerJsonFormatter}>
-              <div className="quick-action-title">
-                <SquareCode size={14} strokeWidth={1.8} />
-                <span>JSON Formatter</span>
-              </div>
-              <div className="quick-action-desc">Format, repair &amp; tree view</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerPictureInPicture}>
-              <div className="quick-action-title">
-                <PictureInPicture2 size={14} strokeWidth={1.8} />
-                <span>Picture-in-Picture</span>
-              </div>
-              <div className="quick-action-desc">Float video player in PiP</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerQrCode}>
-              <div className="quick-action-title">
-                <QrCode size={14} strokeWidth={1.8} />
-                <span>QR Code</span>
-              </div>
-              <div className="quick-action-desc">Generate styled QR &amp; scan</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerWorldClock}>
-              <div className="quick-action-title">
-                <Clock size={14} strokeWidth={1.8} />
-                <span>World Clock</span>
-              </div>
-              <div className="quick-action-desc">Track time across global cities</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerColorPicker}>
-              <div className="quick-action-title">
-                <Pipette size={14} strokeWidth={1.8} />
-                <span>Color Picker</span>
-              </div>
-              <div className="quick-action-desc">Sample pixels &amp; copy HEX/RGB</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerExtractImages}>
-              <div className="quick-action-title">
-                <ImageIcon size={14} strokeWidth={1.8} />
-                <span>Extract Images</span>
-              </div>
-              <div className="quick-action-desc">Find &amp; download page assets</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerImageReplacer}>
-              <div className="quick-action-title">
-                <ImageReplacerIcon size={14} stroke="#c084fc" />
-                <span>Image Replacer</span>
-              </div>
-              <div className="quick-action-desc">Drop file or URL · persists</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerMoveElement}>
-              <div className="quick-action-title">
-                <MoveElementIcon size={14} stroke="#f59e0b" />
-                <span>Move Element</span>
-              </div>
-              <div className="quick-action-desc">Drag to reposition · nudge · persists per-site</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerDeleteElement}>
-              <div className="quick-action-title">
-                <DeleteElementIcon size={14} stroke="#ef4444" />
-                <span>Delete Element</span>
-              </div>
-              <div className="quick-action-desc">Click to remove · undo per item · restore all</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerPageOutliner}>
-              <div className="quick-action-title">
-                <PageOutlinerIcon size={14} stroke="#10b981" />
-                <span>Page Outliner</span>
-              </div>
-              <div className="quick-action-desc">Outline elements · color · opacity · width</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerReaderMode}>
-              <div className="quick-action-title">
-                <ReaderModeIcon size={14} stroke="#eab308" />
-                <span>Reader Mode</span>
-              </div>
-              <div className="quick-action-desc">Theme · font · width · print · clean reading</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerSavePdf}>
-              <div className="quick-action-title">
-                <SavePdfIcon size={14} stroke="#f97316" />
-                <span>Save as PDF</span>
-              </div>
-              <div className="quick-action-desc">Live preview · A4/Letter · margins · download</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerTableCapture}>
-              <div className="quick-action-title">
-                <TableCaptureIcon size={14} color="#84cc16" />
-                <span>Table Capture</span>
-              </div>
-              <div className="quick-action-desc">Every &lt;table&gt; · CSV · TSV · JSON · Markdown</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerApiTester}>
-              <div className="quick-action-title">
-                <ApiTesterIcon size={14} stroke="#fb7185" />
-                <span>API Tester</span>
-              </div>
-              <div className="quick-action-desc">Any origin · history · CORS-free</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerBrokenLinkChecker}>
-              <div className="quick-action-title">
-                <BrokenLinkIcon size={14} stroke="#fb7185" />
-                <span>Broken Link Checker</span>
-              </div>
-              <div className="quick-action-desc">Parallel HEAD checks · live progress · CSV export</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerWebpageMarkdown}>
-              <div className="quick-action-title">
-                <WebpageMarkdownIcon size={14} stroke="#38bdf8" />
-                <span>Webpage → Markdown</span>
-              </div>
-              <div className="quick-action-desc">Page · main · picked · GitHub-flavored MD</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerTodo}>
-              <div className="quick-action-title">
-                <TodoIcon size={14} stroke="#22c55e" />
-                <span>Todo</span>
-              </div>
-              <div className="quick-action-desc">Per-site task list · open / done filter</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleTriggerStickyNotes}>
-              <div className="quick-action-title">
-                <StickyNotesIcon size={14} stroke="#facc15" />
-                <span>Sticky Notes</span>
-              </div>
-              <div className="quick-action-desc">Drop notes anywhere · drag · 6 colors · per-site persist</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleToggleSidebar}>
-              <div className="quick-action-title">
-                <Camera size={14} strokeWidth={1.8} />
-                <span>Screenshot</span>
-              </div>
-              <div className="quick-action-desc">Capture what's on screen</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleToggleSidebar}>
-              <div className="quick-action-title">
-                <Crop size={14} strokeWidth={1.8} />
-                <span>Select area</span>
-              </div>
-              <div className="quick-action-desc">Drag a rectangle to crop</div>
-            </div>
-
-            <div className="quick-action-card" onClick={handleToggleSidebar}>
-              <div className="quick-action-title">
-                <FileCode size={14} strokeWidth={1.8} />
-                <span>Full page</span>
-              </div>
-              <div className="quick-action-desc">Scroll &amp; stitch entire page</div>
-            </div>
-          </div>
+        {/* Search Input */}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <Search size={13} color="#94a3b8" style={{ position: 'absolute', left: 10, pointerEvents: 'none' }} />
+          <input
+            type="text"
+            placeholder="Search all 47 tools (⌘K)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: 8,
+              padding: '7px 28px 7px 30px',
+              color: '#f8fafc',
+              fontSize: 11.5,
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              style={{
+                position: 'absolute',
+                right: 8,
+                background: 'transparent',
+                border: 'none',
+                color: '#94a3b8',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                padding: 2,
+              }}
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
 
-        {/* Tools Summary */}
-        <div style={{ background: 'rgba(255, 255, 255, 0.03)', borderRadius: 8, padding: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#94a3b8' }}>
-            <span>Tools Active</span>
-            <span style={{ color: '#818cf8', fontWeight: 600 }}>Core Suite Ready</span>
-          </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-            Cookie Editor, URL Opener, Ruler &amp; Measure, List Fonts, Color Palette, Export Element, Site Stack, Speed Test, Page Speed, Web Scrape, SEO Meta, JSON Formatter, PiP, QR Code &amp; Screenshot Studio are active.
-          </div>
+        {/* Category Pills */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 5,
+            overflowX: 'auto',
+            paddingBottom: 4,
+            scrollbarWidth: 'none',
+          }}
+        >
+          <button
+            onClick={() => setSelectedCategory('All')}
+            style={{
+              background: selectedCategory === 'All' ? 'rgba(99, 102, 241, 0.25)' : 'rgba(255, 255, 255, 0.04)',
+              border: selectedCategory === 'All' ? '1px solid #6366f1' : '1px solid rgba(255, 255, 255, 0.07)',
+              color: selectedCategory === 'All' ? '#c7d2fe' : '#94a3b8',
+              padding: '3px 8px',
+              borderRadius: 6,
+              fontSize: 10.5,
+              fontWeight: 500,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            All ({TOOLBOX_TOOLS.length})
+          </button>
+
+          <button
+            onClick={() => setSelectedCategory('📌 Pinned')}
+            style={{
+              background: selectedCategory === '📌 Pinned' ? 'rgba(99, 102, 241, 0.25)' : 'rgba(255, 255, 255, 0.04)',
+              border: selectedCategory === '📌 Pinned' ? '1px solid #6366f1' : '1px solid rgba(255, 255, 255, 0.07)',
+              color: selectedCategory === '📌 Pinned' ? '#c7d2fe' : '#94a3b8',
+              padding: '3px 8px',
+              borderRadius: 6,
+              fontSize: 10.5,
+              fontWeight: 500,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <Pin size={10} style={{ transform: 'rotate(45deg)' }} />
+            Pinned ({pinnedToolIds.length})
+          </button>
+
+          {USE_CASE_CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              style={{
+                background: selectedCategory === cat ? 'rgba(99, 102, 241, 0.25)' : 'rgba(255, 255, 255, 0.04)',
+                border: selectedCategory === cat ? '1px solid #6366f1' : '1px solid rgba(255, 255, 255, 0.07)',
+                color: selectedCategory === cat ? '#c7d2fe' : '#94a3b8',
+                padding: '3px 8px',
+                borderRadius: 6,
+                fontSize: 10.5,
+                fontWeight: 500,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Footer */}
+      {/* 3. Main Scrollable Body */}
+      <div
+        className="popup-body"
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          maxHeight: 380,
+          padding: '4px 14px 12px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        {/* Dedicated Pinned Tools Section */}
+        {(selectedCategory === 'All' || selectedCategory === '📌 Pinned') && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: 10.5,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: '#818cf8',
+                letterSpacing: '0.04em',
+                padding: '2px 0',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Pin size={11} style={{ transform: 'rotate(45deg)' }} />
+                <span>Pinned Tools</span>
+                <span style={{ fontSize: 9.5, background: 'rgba(99, 102, 241, 0.2)', padding: '0 4px', borderRadius: 4 }}>
+                  {matchingPinnedTools.length}
+                </span>
+              </div>
+              {selectedCategory === 'All' && (
+                <span style={{ fontSize: 10, color: '#64748b', textTransform: 'none', fontWeight: 400 }}>
+                  Quick Launch
+                </span>
+              )}
+            </div>
+
+            {matchingPinnedTools.length === 0 ? (
+              <div
+                style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px dashed rgba(255, 255, 255, 0.07)',
+                  borderRadius: 8,
+                  padding: '10px 8px',
+                  textAlign: 'center',
+                  color: '#64748b',
+                  fontSize: 11,
+                }}
+              >
+                No pinned tools yet. Click the pin icon on any tool card for quick access.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                {matchingPinnedTools.map((tool) => (
+                  <PopupToolCard
+                    key={`pinned-${tool.id}`}
+                    tool={tool}
+                    isPinned={true}
+                    onLaunch={() => handleLaunchTool(tool.id)}
+                    onTogglePin={(e) => handleTogglePin(e, tool.id)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {selectedCategory === 'All' && (
+              <div style={{ height: 1, background: 'rgba(255, 255, 255, 0.06)', margin: '4px 0' }} />
+            )}
+          </div>
+        )}
+
+        {/* All Other Tools List */}
+        {selectedCategory !== '📌 Pinned' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div
+              style={{
+                fontSize: 10.5,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: '#64748b',
+                letterSpacing: '0.04em',
+                padding: '2px 0',
+              }}
+            >
+              {selectedCategory === 'All' ? 'All Tools' : selectedCategory} ({filteredTools.length})
+            </div>
+
+            {filteredTools.length === 0 ? (
+              <div
+                style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px dashed rgba(255, 255, 255, 0.07)',
+                  borderRadius: 8,
+                  padding: '16px 8px',
+                  textAlign: 'center',
+                  color: '#64748b',
+                  fontSize: 11,
+                }}
+              >
+                No tools found for "{searchQuery}".
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                {filteredTools.map((tool) => (
+                  <PopupToolCard
+                    key={tool.id}
+                    tool={tool}
+                    isPinned={pinnedToolIds.includes(tool.id)}
+                    onLaunch={() => handleLaunchTool(tool.id)}
+                    onTogglePin={(e) => handleTogglePin(e, tool.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 4. Footer */}
       <div className="popup-footer">
-        <div>{currentTabDomain || 'Browser Tab'}</div>
+        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>
+          {currentTabDomain || 'Active Browser Tab'}
+        </div>
         <div>⌘+Shift+A</div>
+      </div>
+    </div>
+  );
+};
+
+interface PopupToolCardProps {
+  tool: ToolBoxTool;
+  isPinned: boolean;
+  onLaunch: () => void;
+  onTogglePin: (e: React.MouseEvent) => void;
+}
+
+const PopupToolCard: React.FC<PopupToolCardProps> = ({
+  tool,
+  isPinned,
+  onLaunch,
+  onTogglePin,
+}) => {
+  const IconComp = getToolIcon(tool.id);
+  const [isHovered, setIsHovered] = useState(false);
+
+  return (
+    <div
+      onClick={onLaunch}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="quick-action-card"
+      style={{
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 3,
+        padding: '8px 9px',
+        cursor: 'pointer',
+      }}
+    >
+      <div className="quick-action-title" style={{ justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <div
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 6,
+              backgroundColor: `${tool.accentColor}18`,
+              border: `1px solid ${tool.accentColor}33`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: tool.accentColor,
+              flexShrink: 0,
+            }}
+          >
+            <IconComp size={12} strokeWidth={1.9} color={tool.accentColor} />
+          </div>
+          <span
+            style={{
+              fontSize: 11.5,
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {tool.name}
+          </span>
+        </div>
+
+        {/* Pin Button */}
+        <button
+          onClick={onTogglePin}
+          title={isPinned ? 'Unpin tool' : 'Pin tool'}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            padding: '1px 3px',
+            color: isPinned ? '#818cf8' : '#64748b',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            opacity: isPinned || isHovered ? 1 : 0.2,
+            transition: 'all 0.12s ease',
+          }}
+        >
+          <Pin
+            size={11}
+            fill={isPinned ? '#818cf8' : 'none'}
+            style={{ transform: 'rotate(45deg)' }}
+          />
+        </button>
+      </div>
+
+      <div
+        className="quick-action-desc"
+        style={{
+          fontSize: 10,
+          color: '#94a3b8',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          paddingTop: 1,
+        }}
+      >
+        {tool.description}
       </div>
     </div>
   );

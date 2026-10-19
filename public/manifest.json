@@ -42,7 +42,8 @@
     "downloads",
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",
-    "cookies"
+    "cookies",
+    "browsingData"
   ],
   "host_permissions": [
     "<all_urls>"

@@ -355,7 +355,7 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({
                 if (!isPinned) e.currentTarget.style.color = '#94a3b8';
               }}
             >
-              <Pin size={16} strokeWidth={1.8} />
+              <Pin size={16} strokeWidth={1.8} fill={isPinned ? 'currentColor' : 'none'} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
             </button>
           )}
 

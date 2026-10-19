@@ -254,7 +254,7 @@ export const BrokenLinkCheckerTool: React.FC<BrokenLinkCheckerToolProps> = ({
                 transition: 'all 0.15s ease',
               }}
             >
-              <Pin size={14} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
+              <Pin size={14} fill={isPinned ? 'currentColor' : 'none'} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
             </button>
           )}
 

@@ -195,7 +195,7 @@ export const StickyNotesTool: React.FC<StickyNotesToolProps> = ({
                 e.currentTarget.style.background = 'transparent';
               }}
             >
-              <Pin size={14} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
+              <Pin size={14} fill={isPinned ? 'currentColor' : 'none'} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
             </button>
           )}
 
