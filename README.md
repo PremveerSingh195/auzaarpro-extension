@@ -41,26 +41,24 @@ For this initial version, **Auzaar Pro** launches with a flagship, pixel-perfect
 
 ---
 
-## 🏗️ Multi-Tool Architecture
+## 🏗️ 47-in-1 Multi-Tool Architecture
 
-Auzaar Pro is structured to host an entire suite of browser tools:
-- 📸 **Capture & Record:**
-  - `screenshot` (**Active & Flagship**)
-  - `screen-recorder` (*Coming Soon*)
-- 🎨 **Design & Styling:**
-  - `color-picker` (*Coming Soon*)
-  - `font-inspector` (*Coming Soon*)
-  - `css-inspector` (*Coming Soon*)
-- 📐 **Inspect & Measure:**
-  - `page-ruler` (*Coming Soon*)
-  - `element-exporter` (*Coming Soon*)
-- ⚡ **Productivity & Dev:**
-  - `ai-assistant` (**Active & Flagship** · Multi-Provider AI with Gemini, Claude, OpenAI, Groq, DeepSeek, Mistral, OpenRouter, Ollama)
-  - `accessibility` (**Active & Flagship** · Professional WCAG 2.1/2.2 AA/AAA Audit Engine & Element Inspector)
-  - `storage-editor` (*Coming Soon*)
-  - `tech-stack` (*Coming Soon*)
+**Auzaar Pro** packages 47 developer, design, SEO, scraping, and productivity tools into one unified extension:
 
-Users can browse and search the tool catalog via the top grid button or `⌘K`.
+- 🛠️ **Developer Tools (8):** `api-tester`, `code-injection`, `cookie-editor`, `css-inspector`, `layout-tools`, `export-element`, `json-formatter`, `encoder-decoder`
+- 🎨 **Design & Visual Tools (13):** `responsive-viewer`, `color-picker`, `color-palette`, `list-fonts`, `font-changer`, `ruler-measure`, `page-outliner`, `pattern-background`, `dark-mode`, `image-replacer`, `move-element`, `delete-element`, `live-text-editor`
+- 📸 **Content & Export (3):** `screenshot`, `save-pdf`, `webpage-markdown`
+- 🔍 **SEO & Website Analysis (5):** `seo-meta`, `page-speed`, `speed-test`, `site-stack`, `broken-link-checker`
+- 📊 **Web Scraping & Data Extraction (4):** `web-scrape`, `table-capture`, `extract-images`, `email-finder`
+- ⚡ **Productivity & Organization (6):** `tab-manager`, `todo`, `sticky-notes`, `url-opener`, `world-clock`, `qr-code`
+- 🔴 **Reddit & Social Media (3):** `subreddit-insights`, `reddit-user-analyzer`, `cross-post-finder`
+- ♿ **Accessibility & Reading (2):** `accessibility` (WCAG 2.1/2.2 AA/AAA), `reader-mode`
+- 🤖 **AI Tools (1):** `ai-assistant` (Multi-Provider BYOK AI with Gemini, Claude, OpenAI, Groq, DeepSeek, Mistral, OpenRouter, Ollama)
+- 🖥️ **Browser Utilities (2):** `picture-in-picture`, `clear-browsing-data`
+
+Browse and launch any tool instantly via the global **⌘K** command palette or the expandable floating dock. Pin your favorite tools for instant access!
+
+> 📄 **Looking for the Chrome Web Store listing copy?** Check [CHROME_STORE_DESCRIPTION.md](CHROME_STORE_DESCRIPTION.md).
 
 ---
 
