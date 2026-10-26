@@ -5,7 +5,7 @@
 
 ---
 
-## 🌟 Initial Release: Screenshot Studio Pro
+## 🌟 Initial Release: Screenshot Studio Pro 
 
 For this initial version, **Auzaar Pro** launches with a flagship, pixel-perfect **Screenshot Studio**, alongside an expandable multi-tool architecture designed to host 10+ developer tools in one single extension.
 

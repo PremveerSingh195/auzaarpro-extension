@@ -8,6 +8,33 @@ import {
 
 export const TRIAL_DURATION_DAYS = 7;
 export const TRIAL_DURATION_MS = TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
+export const AUZAAR_PRICING_URL = 'https://auzaarpro.vercel.app/#pricing';
+
+/**
+ * Redirects or opens the Auzaar Pro pricing page in a new browser tab.
+ * Uses chrome.runtime.sendMessage({ type: 'OPEN_TAB', ... }) when in extension context,
+ * falling back to window.open for web preview contexts.
+ */
+export function openPricingPage(url: string = AUZAAR_PRICING_URL): void {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+      chrome.runtime.sendMessage({ type: 'OPEN_TAB', url, active: true }, (res) => {
+        if (chrome.runtime?.lastError || res?.error) {
+          if (typeof window !== 'undefined') {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        }
+      });
+      return;
+    }
+  } catch {
+    // Fallback if chrome runtime messaging is unavailable
+  }
+
+  if (typeof window !== 'undefined') {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
 
 export const DEFAULT_PREFERENCES: ExtensionPreferences = {
   theme: 'dark',

@@ -37,6 +37,8 @@ import {
   verifyAndActivateLicense,
   exportSettingsToJson,
   importSettingsFromJson,
+  AUZAAR_PRICING_URL,
+  openPricingPage,
 } from '../licensing/licenseEngine';
 
 export interface SettingsPanelProps {
@@ -629,10 +631,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   {/* Get Lifetime pill button (Screenshot 1: ✨ Get lifetime) */}
                   <button
                     onClick={() => {
-                      if (typeof window !== 'undefined') {
-                        window.open('https://superdev.io/pricing', '_blank');
-                      }
+                      openPricingPage(AUZAAR_PRICING_URL);
                     }}
+                    title="Get Lifetime Access"
+                    aria-label="Get Lifetime Access"
                     style={{
                       height: 34,
                       borderRadius: 9999,

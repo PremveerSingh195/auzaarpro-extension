@@ -11,6 +11,8 @@ import {
   computeTamperSignature,
   TRIAL_DURATION_MS,
   DEFAULT_PREFERENCES,
+  AUZAAR_PRICING_URL,
+  openPricingPage,
 } from './src/licensing/licenseEngine.ts';
 
 console.log('🧪 Starting Auzaar Pro Settings & Licensing Test Suite...\n');
@@ -213,5 +215,48 @@ const badImport = importSettingsFromJson('{ malformed json');
 assert.equal(badImport.success, false);
 assert.ok(badImport.error?.includes('Failed to parse'));
 console.log('  ✓ Export and import settings serialized and deserialized accurately');
+
+// ==========================================
+// 6. Pricing URL & Redirect Tests
+// ==========================================
+console.log('\n--- 6. Pricing URL & Redirect Tests ---');
+
+assert.equal(
+  AUZAAR_PRICING_URL,
+  'https://auzaarpro.vercel.app/#pricing',
+  'AUZAAR_PRICING_URL should point to https://auzaarpro.vercel.app/#pricing'
+);
+
+// Test redirect via window.open fallback
+let windowOpenCalledWith = null;
+globalThis.window = {
+  open: (url, target, features) => {
+    windowOpenCalledWith = { url, target, features };
+  },
+};
+
+openPricingPage();
+assert.equal(windowOpenCalledWith?.url, 'https://auzaarpro.vercel.app/#pricing');
+assert.equal(windowOpenCalledWith?.target, '_blank');
+
+// Test redirect via chrome.runtime.sendMessage
+let chromeMsgSent = null;
+globalThis.chrome = {
+  runtime: {
+    sendMessage: (msg, cb) => {
+      chromeMsgSent = msg;
+      cb({ success: true });
+    },
+  },
+};
+
+openPricingPage();
+assert.equal(chromeMsgSent?.type, 'OPEN_TAB');
+assert.equal(chromeMsgSent?.url, 'https://auzaarpro.vercel.app/#pricing');
+assert.equal(chromeMsgSent?.active, true);
+console.log('  ✓ Get Lifetime Access redirects correctly to https://auzaarpro.vercel.app/#pricing');
+
+delete globalThis.chrome;
+delete globalThis.window;
 
 console.log('\n✅ All Settings & Licensing tests passed successfully!');

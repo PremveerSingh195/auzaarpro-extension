@@ -14,7 +14,7 @@ const dom = new JSDOM(
     <main id="main-content">
       <div id="hero-card" class="card primary">
         <h1 class="hero-title">Developer Toolbar</h1>
-        <p class="hero-desc">All-in-one developer tools suite.</p>
+        <p class="hero-desc">All-in-one developer tools suite.</p> 
         <button id="cta-button" class="btn btn-primary">Get Started</button>
       </div>
       <div id="nested-container">
