@@ -100,6 +100,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Auto-dismiss success feedback after 5 seconds
+  useEffect(() => {
+    if (activationFeedback && activationFeedback.type === 'success') {
+      const timer = setTimeout(() => {
+        setActivationFeedback(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [activationFeedback]);
+
   // Load persisted license and preferences from chrome.storage
   useEffect(() => {
     try {
@@ -628,50 +638,103 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     <div style={{ fontSize: 14, fontWeight: 600, color: '#f4f4f5' }}>
                       {statusDisplay.title}
                     </div>
-                    <div style={{ fontSize: 13, color: '#a1a1aa', marginTop: 4 }}>
-                      {statusDisplay.subtitle}
-                    </div>
+                    {statusDisplay.isLicensed ? (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 7,
+                          fontSize: 13,
+                          color: '#e4e4e7',
+                          marginTop: 4,
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: '#22c55e',
+                            boxShadow: '0 0 8px rgba(34, 197, 94, 0.8)',
+                          }}
+                        />
+                        <span>{statusDisplay.subtitle}</span>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 13, color: '#a1a1aa', marginTop: 4 }}>
+                        {statusDisplay.subtitle}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Get Lifetime pill button (Screenshot 1: ✨ Get lifetime) */}
-                  <button
-                    onClick={() => {
-                      openPricingPage(AUZAAR_PRICING_URL);
-                    }}
-                    title="Get Lifetime Access"
-                    aria-label="Get Lifetime Access"
-                    style={{
-                      height: 34,
-                      borderRadius: 9999,
-                      background: '#ffffff',
-                      border: 'none',
-                      color: '#18181b',
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      padding: '0 16px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      cursor: 'pointer',
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
-                      transition: 'all 0.15s ease',
-                      flexShrink: 0,
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-1px)';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.45)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.35)';
-                    }}
-                  >
-                    <Sparkles size={13} />
-                    <span>Get lifetime</span>
-                  </button>
+                  {/* If NOT licensed: show "✨ Get lifetime" button */}
+                  {!statusDisplay.isLicensed ? (
+                    <button
+                      onClick={() => {
+                        openPricingPage(AUZAAR_PRICING_URL);
+                      }}
+                      title="Get Lifetime Access"
+                      aria-label="Get Lifetime Access"
+                      style={{
+                        height: 34,
+                        borderRadius: 9999,
+                        background: '#ffffff',
+                        border: 'none',
+                        color: '#18181b',
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        padding: '0 16px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        cursor: 'pointer',
+                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
+                        transition: 'all 0.15s ease',
+                        flexShrink: 0,
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-1px)';
+                        e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.45)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.35)';
+                      }}
+                    >
+                      <Sparkles size={13} />
+                      <span>Get lifetime</span>
+                    </button>
+                  ) : (
+                    /* If licensed: show Lifetime Member badge instead of Get Lifetime button */
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        height: 32,
+                        padding: '0 14px',
+                        borderRadius: 9999,
+                        background: 'rgba(34, 197, 94, 0.1)',
+                        border: '1px solid rgba(34, 197, 94, 0.28)',
+                        color: '#4ade80',
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        letterSpacing: '0.02em',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Sparkles size={13} style={{ color: '#4ade80' }} />
+                      <span>
+                        {licenseState.plan === 'lifetime'
+                          ? 'Lifetime Member'
+                          : `${licenseState.plan.charAt(0).toUpperCase() + licenseState.plan.slice(1)} Member`}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {/* 2. License Key Card (Screenshot 1: XXXX-XXXX-XXXX-XXXX + Activate) */}
+                {/* 2. License Key Card */}
                 <div
                   style={{
                     background: '#212124',
@@ -693,43 +756,63 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '10px 14px',
-                        background: 'rgba(34, 197, 94, 0.08)',
+                        padding: '12px 16px',
+                        background: 'rgba(34, 197, 94, 0.07)',
                         border: '1px solid rgba(34, 197, 94, 0.25)',
-                        borderRadius: 8,
+                        borderRadius: 9,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div
                           style={{
-                            width: 24,
-                            height: 24,
+                            width: 26,
+                            height: 26,
                             borderRadius: '50%',
-                            background: '#22c55e',
+                            background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
                             color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
+                            boxShadow: '0 2px 6px rgba(34, 197, 94, 0.35)',
+                            flexShrink: 0,
                           }}
                         >
-                          <Check size={14} />
+                          <Check size={14} strokeWidth={2.5} />
                         </div>
                         <div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: '#f4f4f5' }}>
+                          <div
+                            style={{
+                              fontSize: 13.5,
+                              fontWeight: 600,
+                              color: '#f4f4f5',
+                              fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace",
+                              letterSpacing: '0.04em',
+                            }}
+                          >
                             {licenseState.licenseKey || 'AUZR-••••-••••-PASS'}
                           </div>
-                          <div style={{ fontSize: 11, color: '#86efac' }}>
-                            Active {licenseState.plan.toUpperCase()} License
+                          <div
+                            style={{
+                              fontSize: 11.5,
+                              color: '#86efac',
+                              marginTop: 2,
+                              fontWeight: 500,
+                            }}
+                          >
+                            {licenseState.plan === 'lifetime'
+                              ? 'Active Lifetime License · All 47 Tools Unlocked'
+                              : `Active ${licenseState.plan.charAt(0).toUpperCase() + licenseState.plan.slice(1)} License`}
                           </div>
                         </div>
                       </div>
 
                       <button
                         onClick={handleDeactivate}
+                        title="Deactivate license on this device"
                         style={{
                           height: 30,
                           borderRadius: 9999,
-                          background: 'rgba(255, 255, 255, 0.06)',
+                          background: 'rgba(255, 255, 255, 0.05)',
                           border: '1px solid rgba(255, 255, 255, 0.1)',
                           color: '#f87171',
                           fontSize: 12,
@@ -739,6 +822,18 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                           alignItems: 'center',
                           gap: 5,
                           cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                          flexShrink: 0,
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.14)';
+                          e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+                          e.currentTarget.style.color = '#ef4444';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                          e.currentTarget.style.color = '#f87171';
                         }}
                       >
                         <LogOut size={12} />
@@ -820,34 +915,67 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     </div>
                   )}
 
-                  {/* Feedback Notification */}
+                  {/* Feedback Notification with Dismiss */}
                   {activationFeedback && (
                     <div
                       style={{
                         fontSize: 12,
-                        padding: '6px 10px',
+                        padding: '8px 12px',
                         borderRadius: 6,
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 6,
+                        justifyContent: 'space-between',
                         background:
                           activationFeedback.type === 'success'
-                            ? 'rgba(34, 197, 94, 0.12)'
-                            : 'rgba(239, 68, 68, 0.12)',
+                            ? 'rgba(34, 197, 94, 0.1)'
+                            : activationFeedback.type === 'info'
+                            ? 'rgba(56, 189, 248, 0.1)'
+                            : 'rgba(239, 68, 68, 0.1)',
                         color:
-                          activationFeedback.type === 'success' ? '#4ade80' : '#f87171',
+                          activationFeedback.type === 'success'
+                            ? '#4ade80'
+                            : activationFeedback.type === 'info'
+                            ? '#38bdf8'
+                            : '#f87171',
                         border:
                           activationFeedback.type === 'success'
                             ? '1px solid rgba(34, 197, 94, 0.25)'
+                            : activationFeedback.type === 'info'
+                            ? '1px solid rgba(56, 189, 248, 0.25)'
                             : '1px solid rgba(239, 68, 68, 0.25)',
                       }}
                     >
-                      {activationFeedback.type === 'success' ? (
-                        <Check size={13} />
-                      ) : (
-                        <AlertCircle size={13} />
-                      )}
-                      <span>{activationFeedback.message}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        {activationFeedback.type === 'success' ? (
+                          <Check size={13} strokeWidth={2.5} />
+                        ) : (
+                          <AlertCircle size={13} strokeWidth={2} />
+                        )}
+                        <span>{activationFeedback.message}</span>
+                      </div>
+                      <button
+                        onClick={() => setActivationFeedback(null)}
+                        aria-label="Dismiss notification"
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'inherit',
+                          opacity: 0.7,
+                          cursor: 'pointer',
+                          padding: 2,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.opacity = '1';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.opacity = '0.7';
+                        }}
+                      >
+                        <X size={13} />
+                      </button>
                     </div>
                   )}
                 </div>
