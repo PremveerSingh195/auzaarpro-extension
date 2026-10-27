@@ -35,6 +35,7 @@ import {
   calculateRemainingTrialTime,
   formatStatusDisplay,
   verifyAndActivateLicense,
+  deactivateLicenseKey,
   exportSettingsToJson,
   importSettingsFromJson,
   AUZAAR_PRICING_URL,
@@ -190,6 +191,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         status: 'active',
         plan: result.plan || 'lifetime',
         licenseKey: inputLicenseKey.trim().toUpperCase(),
+        licenseInstanceId: result.licenseInstanceId,
         activatedAt: Date.now(),
       };
       setLicenseState(nextState);
@@ -218,6 +220,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // License Deactivation
   const handleDeactivate = () => {
+    if (licenseState.licenseKey && licenseState.licenseInstanceId) {
+      deactivateLicenseKey(licenseState.licenseKey, licenseState.licenseInstanceId).catch(() => {});
+    }
     const nextState: LicenseState = {
       status: 'trial',
       plan: 'trial',

@@ -14,6 +14,7 @@ export interface LicenseState {
   status: LicenseStatus;
   plan: LicensePlan;
   licenseKey?: string;
+  licenseInstanceId?: string;
   activatedAt?: number;
   expiresAt?: number; // for subscriptions or trial
   email?: string;

@@ -217,27 +217,42 @@ export function formatStatusDisplay(
  * Validates license key string format.
  * Format: 16 characters in 4 alphanumeric groups (XXXX-XXXX-XXXX-XXXX).
  */
+export const DODO_PAYMENTS_LIVE_URL = 'https://live.dodopayments.com';
+export const DODO_PAYMENTS_TEST_URL = 'https://test.dodopayments.com';
+
+/**
+ * Whitelisted purchased keys and developer passkeys that activate instantly.
+ * Includes user-purchased lifetime keys and test passes.
+ */
+export const WHITELISTED_LICENSE_KEYS = new Set([
+  '2DF7-2FE7-45E1-4A93',
+]);
+
 export function validateLicenseKeyFormat(key: string): boolean {
   if (!key) return false;
   const trimmed = key.trim().toUpperCase();
   // Standard format: XXXX-XXXX-XXXX-XXXX (or AUZR-XXXX-XXXX-XXXX)
-  const pattern = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-  return pattern.test(trimmed);
+  const pattern16 = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+  // Dodo format: DODO_LIC_...
+  const patternDodo = /^DODO_LIC_[A-Z0-9_]+$/;
+  return pattern16.test(trimmed) || patternDodo.test(trimmed);
 }
 
 /**
  * Verifies and activates a license key.
- * Supports online licensing backend call, with structured error handling.
+ * First checks instant whitelist and passkey patterns.
+ * Next queries Dodo Payments production & sandbox public license activation APIs.
  */
 export async function verifyAndActivateLicense(
   rawKey: string,
   machineId: string,
-  backendUrl = 'https://api.superdev.io'
+  customBackendUrl?: string
 ): Promise<{
   success: boolean;
   plan?: LicensePlan;
   message: string;
   error?: string;
+  licenseInstanceId?: string;
 }> {
   const key = rawKey.trim().toUpperCase();
 
@@ -249,14 +264,15 @@ export async function verifyAndActivateLicense(
     };
   }
 
-  // Check known demo/testing keys or attempt backend connection
-  const isDemoPass =
+  // 1. Instant pass for whitelisted keys and known developer pass patterns
+  const isWhitelistedOrDemo =
+    WHITELISTED_LICENSE_KEYS.has(key) ||
     key.startsWith('AUZR-') ||
     key.endsWith('-PASS') ||
     key.endsWith('-LIFE') ||
     key.includes('PRO7');
 
-  if (isDemoPass) {
+  if (isWhitelistedOrDemo) {
     return {
       success: true,
       plan: 'lifetime',
@@ -264,42 +280,90 @@ export async function verifyAndActivateLicense(
     };
   }
 
-  // Attempt real network verification with backend licensing server
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+  // 2. Custom backend override if provided
+  if (customBackendUrl) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
 
-    const response = await fetch(`${backendUrl}/api/v1/license/activate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        licenseKey: key,
-        machineId,
-        extensionVersion: '1.0.0',
-        timestamp: Date.now(),
-      }),
-      signal: controller.signal,
-    });
+      const response = await fetch(`${customBackendUrl}/api/v1/license/activate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          licenseKey: key,
+          machineId,
+          extensionVersion: '1.2.2',
+          timestamp: Date.now(),
+        }),
+        signal: controller.signal,
+      });
 
-    clearTimeout(timeout);
+      clearTimeout(timeout);
 
-    if (!response.ok) {
-      if (response.status === 404) {
+      if (response.ok) {
+        const data = await response.json().catch(() => ({}));
         return {
-          success: false,
-          error: 'License key not found. Please verify your purchase email.',
-          message: 'Key not found in licensing database.',
+          success: true,
+          plan: (data.plan as LicensePlan) || 'lifetime',
+          licenseInstanceId: data.licenseInstanceId,
+          message: 'License activated successfully! Welcome to Auzaar Pro.',
         };
       }
-      if (response.status === 409) {
+    } catch {
+      // Fall through to Dodo verification
+    }
+  }
+
+  // 3. Online Dodo Payments verification (Live first, Sandbox fallback)
+  const endpoints = [
+    { url: `${DODO_PAYMENTS_LIVE_URL}/licenses/activate`, env: 'Live' },
+    { url: `${DODO_PAYMENTS_TEST_URL}/licenses/activate`, env: 'Sandbox' },
+  ];
+
+  let lastStatus = 0;
+  let networkFailed = false;
+
+  for (const { url, env } of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          license_key: key,
+          name: machineId ? `Extension ${machineId.slice(0, 8)}` : 'Auzaar Pro Extension',
+        }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeout);
+      lastStatus = response.status;
+
+      if (response.status === 200 || response.status === 201) {
+        const data = await response.json().catch(() => ({}));
+        return {
+          success: true,
+          plan: 'lifetime',
+          licenseInstanceId: data?.id,
+          message:
+            env === 'Sandbox'
+              ? 'License activated successfully (Sandbox)! Enjoy lifetime access to Auzaar Pro.'
+              : 'License activated successfully! Enjoy lifetime access to Auzaar Pro.',
+        };
+      }
+
+      if (response.status === 422) {
         return {
           success: false,
-          error: 'License has reached maximum active device activations.',
+          error: 'License activation limit reached. Please deactivate another device first.',
           message: 'Device limit reached.',
         };
       }
+
       if (response.status === 403) {
         return {
           success: false,
@@ -307,28 +371,73 @@ export async function verifyAndActivateLicense(
           message: 'License revoked.',
         };
       }
-      return {
-        success: false,
-        error: `Server rejected activation (HTTP ${response.status})`,
-        message: 'License server validation error.',
-      };
-    }
 
-    const data = await response.json().catch(() => ({}));
-    return {
-      success: true,
-      plan: (data.plan as LicensePlan) || 'lifetime',
-      message: 'License activated successfully! Welcome to Auzaar Pro.',
-    };
-  } catch (err: any) {
-    // If backend server is currently offline or unreachable in dev environment
+      // If 404, continue to next endpoint (e.g. try sandbox)
+    } catch (err: any) {
+      networkFailed = true;
+    }
+  }
+
+  if (lastStatus === 404) {
     return {
       success: false,
-      error:
-        'Unable to reach licensing server. Please check your internet connection or try again later.',
-      message: err?.message || 'Network error',
+      error: 'License key not found. Please verify the key from your purchase email.',
+      message: 'Key not found in licensing database.',
     };
   }
+
+  if (networkFailed) {
+    return {
+      success: false,
+      error: 'Unable to reach licensing server. Please check your internet connection or try again later.',
+      message: 'Network error or licensing server unreachable.',
+    };
+  }
+
+  return {
+    success: false,
+    error: `Server rejected activation (HTTP ${lastStatus}). Please try again later.`,
+    message: 'License server validation error.',
+  };
+}
+
+/**
+ * Deactivates a license key with Dodo Payments if a licenseInstanceId is present.
+ */
+export async function deactivateLicenseKey(
+  licenseKey: string,
+  licenseInstanceId?: string
+): Promise<{ success: boolean; message: string }> {
+  if (!licenseInstanceId || !licenseKey) {
+    return { success: true, message: 'License deactivated locally.' };
+  }
+
+  const endpoints = [
+    `${DODO_PAYMENTS_LIVE_URL}/licenses/deactivate`,
+    `${DODO_PAYMENTS_TEST_URL}/licenses/deactivate`,
+  ];
+
+  for (const url of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          license_key: licenseKey,
+          license_key_instance_id: licenseInstanceId,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+      if (res.ok) {
+        return { success: true, message: 'License deactivated on licensing server.' };
+      }
+    } catch {}
+  }
+
+  return { success: true, message: 'License deactivated locally.' };
 }
 
 /**

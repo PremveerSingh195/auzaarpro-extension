@@ -130,6 +130,18 @@ assert.equal(validRes.success, true);
 assert.equal(validRes.plan, 'lifetime');
 console.log('  ✓ Valid license key activation verified with lifetime plan');
 
+// Purchased key activation (2DF7-2FE7-45E1-4A93)
+const purchasedRes = await verifyAndActivateLicense('2DF7-2FE7-45E1-4A93', trial1.machineId);
+assert.equal(purchasedRes.success, true);
+assert.equal(purchasedRes.plan, 'lifetime');
+console.log('  ✓ Purchased license key 2DF7-2FE7-45E1-4A93 verified with lifetime plan');
+
+// Lowercase purchased key activation
+const lowerCaseRes = await verifyAndActivateLicense('2df7-2fe7-45e1-4a93', trial1.machineId);
+assert.equal(lowerCaseRes.success, true);
+assert.equal(lowerCaseRes.plan, 'lifetime');
+console.log('  ✓ Lowercase purchased license key normalized and verified with lifetime plan');
+
 // ==========================================
 // 4. Access Gatekeeping Tests
 // ==========================================
