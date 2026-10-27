@@ -120,7 +120,7 @@ export const Popup: React.FC = () => {
             <span className="popup-badge">Suite</span>
           </div>
         </div>
-        <span style={{ fontSize: 11, color: '#64748b' }}>v1.0.0</span>
+        <span style={{ fontSize: 11, color: '#64748b' }}>v1.2.2</span>
       </div>
 
       {/* 2. Top Action & Search */}

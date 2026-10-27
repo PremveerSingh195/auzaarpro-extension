@@ -1,6 +1,6 @@
 {
   "name": "auzaar-pro",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
@@ -24,7 +24,7 @@
     "test:subreddit": "npx tsx test-subreddit-insights.mjs",
     "test:reddit-user": "npx tsx test-reddit-user-analyzer.mjs",
     "test:crosspost": "npx tsx test-cross-post-finder.mjs",
-    "zip": "npm run build && cd dist && rm -f ../auzaar-pro.zip ../auzaar-pro-v1.2.1.zip && zip -r ../auzaar-pro-v1.2.1.zip . -x '*.DS_Store' '*__MACOSX*' && cp ../auzaar-pro-v1.2.1.zip ../auzaar-pro.zip"
+    "zip": "npm run build && cd dist && rm -f ../auzaar-pro.zip ../auzaar-pro-v1.2.2.zip && zip -r ../auzaar-pro-v1.2.2.zip . -x '*.DS_Store' '*__MACOSX*' && cp ../auzaar-pro-v1.2.2.zip ../auzaar-pro.zip"
   },
   "keywords": [],
   "author": "",
