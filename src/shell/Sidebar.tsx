@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ChevronRight,
+  ChevronLeft,
+  ChevronUp,
+  ChevronDown,
   Smartphone,
   Search,
   Camera,
@@ -15,6 +18,7 @@ import {
   Pin,
   LayoutGrid,
 } from 'lucide-react';
+import { usePreferences } from '../licensing/preferencesManager';
 import { ScreenshotTool } from '../tools/screenshot/ScreenshotTool';
 import { ResponsiveViewer } from '../tools/responsive/ResponsiveViewer';
 import { ExtractImagesTool } from '../tools/extract-images/ExtractImagesTool';
@@ -67,9 +71,6 @@ import { SubredditInsightsTool } from '../tools/subreddit-insights';
 import { RedditUserAnalyzerTool } from '../tools/reddit-user-analyzer';
 import { CrossPostFinderTool } from '../tools/cross-post-finder';
 import { SettingsPanel } from './SettingsPanel';
-import { LockedFeatureOverlay } from '../licensing/LockedFeatureOverlay';
-import { LicenseState } from '../licensing/types';
-import { initOrValidateTrial, canAccessTool } from '../licensing/licenseEngine';
 import { TOOLBOX_TOOLS, USE_CASE_CATEGORIES } from '../tools/registry';
 import { UseCaseCategory } from '../tools/types';
 import { getToolIcon } from '../tools/toolIcons';
@@ -118,6 +119,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSetTransientHide,
   targetRedditUser,
 }) => {
+  const { preferences, tokens } = usePreferences();
+  const isRight = tokens.sidebarPosition === 'right';
+  const isLeft = tokens.sidebarPosition === 'left';
+  const isTop = tokens.sidebarPosition === 'top';
+  const isBottom = tokens.sidebarPosition === 'bottom';
+  const isVertical = isRight || isLeft;
+  const isHorizontal = isTop || isBottom;
+  const { dockSize, btnSize, iconPixels, itemHeight, itemIconSize } = tokens.dimensions;
+  const CollapseIcon = isLeft ? ChevronLeft : isTop ? ChevronUp : isBottom ? ChevronDown : ChevronRight;
+
   // When activeToolId is non-null (e.g. 'screenshot' or 'settings'), dock is compact (52px) and tool panel is open.
   // When activeToolId is null, sidebar extends to 214px with search and tool list.
   const [activeToolId, setActiveToolId] = useState<string | null>(initialToolId);
@@ -134,76 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isExportPicking, setIsExportPicking] = useState<boolean>(false);
   const [lastExportedData, setLastExportedData] = useState<ExtractedElementData | null>(null);
 
-  // Trial and Licensing Access Control State
-  const [licenseState, setLicenseState] = useState<LicenseState>(() => {
-    const trial = initOrValidateTrial();
-    return {
-      status: 'trial',
-      plan: 'trial',
-      machineId: trial.machineId,
-      trial,
-    };
-  });
-  const [lockedFeatureTool, setLockedFeatureTool] = useState<{ id: string; name: string } | null>(null);
 
-  // Initialize and synchronize 7-day trial and license state
-  useEffect(() => {
-    try {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.get(['auzaar_license_state', 'auzaar_trial_state'], (res: Record<string, any>) => {
-          const storedState = res?.auzaar_license_state as LicenseState | undefined;
-          if (storedState) {
-            const loadedTrial = initOrValidateTrial(
-              storedState.trial || res.auzaar_trial_state
-            );
-            setLicenseState({
-              ...storedState,
-              trial: loadedTrial,
-            });
-          } else if (res?.auzaar_trial_state) {
-            const validatedTrial = initOrValidateTrial(res.auzaar_trial_state);
-            const newState: LicenseState = {
-              status: 'trial',
-              plan: 'trial',
-              machineId: validatedTrial.machineId,
-              trial: validatedTrial,
-            };
-            setLicenseState(newState);
-            chrome.storage.local.set({ auzaar_license_state: newState });
-          } else {
-            const newTrial = initOrValidateTrial();
-            const newState: LicenseState = {
-              status: 'trial',
-              plan: 'trial',
-              machineId: newTrial.machineId,
-              trial: newTrial,
-            };
-            setLicenseState(newState);
-            chrome.storage.local.set({
-              auzaar_license_state: newState,
-              auzaar_trial_state: newTrial,
-            });
-            if (chrome.storage.sync) {
-              chrome.storage.sync.set({
-                auzaar_license_state: newState,
-                auzaar_trial_state: newTrial,
-              }).catch(() => {});
-            }
-          }
-        });
-
-        const storageListener = (changes: { [key: string]: chrome.storage.StorageChange }) => {
-          if (changes.auzaar_license_state?.newValue) {
-            setLicenseState(changes.auzaar_license_state.newValue as LicenseState);
-          }
-        };
-        chrome.storage.onChanged.addListener(storageListener);
-        return () => {
-          chrome.storage.onChanged.removeListener(storageListener);
-        };
-      }
-    } catch {}
-  }, []);
 
   // Floating draggable popup state
   const [panelPosition, setPanelPosition] = useState<{ x: number; y: number } | null>(null);
@@ -369,14 +311,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   useEffect(() => {
     if (initialToolId !== undefined) {
-      if (initialToolId && initialToolId !== 'settings') {
-        const access = canAccessTool(initialToolId, licenseState);
-        if (!access.allowed) {
-          const toolDef = SIDEBAR_TOOLS.find((t) => t.id === initialToolId);
-          setLockedFeatureTool({ id: initialToolId, name: toolDef?.name || initialToolId });
-          return;
-        }
-      }
       setActiveToolId(initialToolId);
       if (initialToolId && initialToolId !== 'settings') {
         setLastUsedToolId(initialToolId);
@@ -483,14 +417,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   if (!isOpen) return null;
 
   const handleToolClick = (toolId: string | null) => {
-    if (toolId && toolId !== 'settings') {
-      const access = canAccessTool(toolId, licenseState);
-      if (!access.allowed) {
-        const toolDef = SIDEBAR_TOOLS.find((t) => t.id === toolId);
-        setLockedFeatureTool({ id: toolId, name: toolDef?.name || toolId });
-        return;
-      }
-    }
     setActiveToolId(toolId);
     if (toolId && toolId !== 'settings') {
       setLastUsedToolId(toolId);
@@ -568,20 +494,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           width: '100%',
-          height: 32,
+          height: itemHeight,
           padding: '0 8px',
           borderRadius: 8,
           border: isSelected
-            ? '1px solid rgba(129, 140, 248, 0.45)'
+            ? `1px solid ${tokens.accentAlpha(0.45)}`
             : '1px solid transparent',
           background: isActive
-            ? 'rgba(99, 102, 241, 0.22)'
+            ? tokens.accentAlpha(0.22)
             : isSelected
-            ? 'rgba(99, 102, 241, 0.16)'
+            ? tokens.accentAlpha(0.16)
             : isHovered
-            ? 'rgba(255, 255, 255, 0.06)'
+            ? tokens.colors.hoverBg
             : 'transparent',
-          color: isActive || isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#cbd5e1',
+          color: isActive || isSelected ? tokens.colors.textPrimary : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary,
           cursor: 'pointer',
           textAlign: 'left',
           transition: 'background 0.12s ease, color 0.12s ease, border-color 0.12s ease',
@@ -590,12 +516,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <IconComp
-            size={15}
+            size={itemIconSize}
             strokeWidth={1.8}
-            color={isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8'}
+            color={isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted}
             style={{
               flexShrink: 0,
-              color: isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8',
+              color: isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted,
               transition: 'color 0.12s ease',
             }}
           />
@@ -617,12 +543,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               style={{
                 fontSize: 10,
                 fontWeight: 600,
-                color: 'rgba(129, 140, 248, 0.9)',
+                color: tokens.accentHex,
                 fontFamily: 'monospace',
                 padding: '1px 5px',
                 borderRadius: 4,
-                background: 'rgba(99, 102, 241, 0.18)',
-                border: '1px solid rgba(129, 140, 248, 0.3)',
+                background: tokens.accentAlpha(0.18),
+                border: `1px solid ${tokens.accentAlpha(0.3)}`,
               }}
             >
               ↵
@@ -634,7 +560,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 width: 5.5,
                 height: 5.5,
                 borderRadius: '50%',
-                background: '#ffffff',
+                background: tokens.accentHex,
                 flexShrink: 0,
                 marginRight: 2,
               }}
@@ -653,8 +579,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               height: 20,
               borderRadius: 4,
               border: 'none',
-              background: isCurrentlyPinned ? 'rgba(99, 102, 241, 0.22)' : 'transparent',
-              color: isCurrentlyPinned ? '#818cf8' : '#64748b',
+              background: isCurrentlyPinned ? tokens.accentAlpha(0.22) : 'transparent',
+              color: isCurrentlyPinned ? tokens.accentHex : tokens.colors.textMuted,
               cursor: 'pointer',
               opacity: isCurrentlyPinned || isHovered || isSelected ? 1 : 0,
               transition: 'opacity 0.15s ease, background 0.15s ease, color 0.15s ease',
@@ -681,24 +607,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         style={{
           position: 'fixed',
-          top: 12,
-          right: 12,
-          width: isExtended ? 214 : 52,
-          height: 'calc(100vh - 24px)',
+          top: isTop ? 12 : isBottom ? 'auto' : 12,
+          bottom: isBottom ? 12 : 'auto',
+          right: isRight ? 12 : 'auto',
+          left: isLeft ? 12 : isHorizontal ? '50%' : 'auto',
+          transform: isHorizontal ? 'translateX(-50%)' : 'none',
+          width: isExtended ? (isHorizontal ? 240 : 214) : isHorizontal ? 'auto' : dockSize,
+          maxWidth: isHorizontal && !isExtended ? 'calc(100vw - 24px)' : undefined,
+          height: isHorizontal && !isExtended ? dockSize : isHorizontal && isExtended ? 'min(580px, calc(100vh - 24px))' : 'calc(100vh - 24px)',
           maxHeight: 'calc(100vh - 24px)',
           zIndex: 2147483645,
-          background: '#121316',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          background: tokens.colors.bgDock,
+          border: `1px solid ${tokens.colors.border}`,
           borderRadius: 16,
-          boxShadow: '0 20px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-          padding: isExtended ? '10px 8px' : '10px 6px',
+          boxShadow: tokens.colors.shadow,
+          padding: isExtended ? '10px 8px' : isHorizontal ? '6px 10px' : '10px 6px',
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: isHorizontal && !isExtended ? 'row' : 'column',
           fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-          color: '#f8fafc',
+          color: tokens.colors.textPrimary,
           userSelect: 'none',
           boxSizing: 'border-box',
-          transition: 'width 0.22s cubic-bezier(0.16, 1, 0.3, 1), padding 0.2s ease',
+          transition: 'width 0.22s cubic-bezier(0.16, 1, 0.3, 1), height 0.22s cubic-bezier(0.16, 1, 0.3, 1), padding 0.2s ease',
           overflow: 'hidden',
           animation: 'auzaar-slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
           ...(isHiddenForPicker ? { opacity: 0, pointerEvents: 'none' as const, visibility: 'hidden' as const } : {}),
@@ -741,7 +671,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 />
                 <span
                   style={{
-                    color: '#ffffff',
+                    color: tokens.colors.textPrimary,
                     fontWeight: 700,
                     fontSize: 14,
                     letterSpacing: '-0.02em',
@@ -751,14 +681,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
               </div>
 
-              {/* Collapse Chevron Right Button */}
+              {/* Collapse Chevron Button */}
               <button
                 onClick={onClose}
                 title="Collapse sidebar · ⌘+Shift+A"
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: tokens.colors.textSecondary,
                   cursor: 'pointer',
                   padding: 4,
                   borderRadius: 6,
@@ -768,15 +698,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   transition: 'background 0.15s ease, color 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
-                  e.currentTarget.style.color = '#ffffff';
+                  e.currentTarget.style.background = tokens.colors.hoverBg;
+                  e.currentTarget.style.color = tokens.colors.textPrimary;
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.color = '#94a3b8';
+                  e.currentTarget.style.color = tokens.colors.textSecondary;
                 }}
               >
-                <ChevronRight size={16} strokeWidth={1.9} />
+                <CollapseIcon size={iconPixels} strokeWidth={1.9} />
               </button>
             </div>
 
@@ -786,8 +716,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.07)',
+                background: tokens.colors.searchBg,
+                border: `1px solid ${tokens.colors.border}`,
                 borderRadius: 8,
                 height: 30,
                 padding: '0 8px',
@@ -796,7 +726,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 flexShrink: 0,
               }}
             >
-              <Search size={13} color="#64748b" style={{ flexShrink: 0 }} />
+              <Search size={13} color={tokens.colors.textMuted} style={{ flexShrink: 0 }} />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -818,7 +748,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   background: 'transparent',
                   border: 'none',
                   outline: 'none',
-                  color: '#f8fafc',
+                  color: tokens.colors.textPrimary,
                   fontSize: 12,
                   width: '100%',
                   fontFamily: 'inherit',
@@ -836,7 +766,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#94a3b8',
+                    color: tokens.colors.textSecondary,
                     cursor: 'pointer',
                     padding: 0,
                     display: 'flex',
@@ -879,7 +809,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: 10,
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: '#64748b',
+                  color: tokens.colors.textMuted,
                   letterSpacing: '0.06em',
                   padding: '6px 8px 3px 8px',
                   flexShrink: 0,
@@ -889,7 +819,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Pin size={10} style={{ color: '#818cf8', fill: '#818cf8' }} />
+                  <Pin size={10} style={{ color: tokens.accentHex, fill: tokens.accentHex }} />
                   PINNED TOOLS
                 </span>
                 {pinnedToolIds.length > 0 && (
@@ -1040,20 +970,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           width: '100%',
-                          height: 32,
+                          height: itemHeight,
                           padding: '0 8px',
                           borderRadius: 8,
                           border: isSelected
-                            ? '1px solid rgba(129, 140, 248, 0.45)'
+                            ? `1px solid ${tokens.accentAlpha(0.45)}`
                             : '1px solid transparent',
                           background: isActive
-                            ? 'rgba(99, 102, 241, 0.22)'
+                            ? tokens.accentAlpha(0.22)
                             : isSelected
-                            ? 'rgba(99, 102, 241, 0.16)'
+                            ? tokens.accentAlpha(0.16)
                             : isHovered
-                            ? 'rgba(255, 255, 255, 0.06)'
+                            ? tokens.colors.hoverBg
                             : 'transparent',
-                          color: isActive || isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#cbd5e1',
+                          color: isActive || isSelected ? tokens.colors.textPrimary : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary,
                           cursor: 'pointer',
                           textAlign: 'left',
                           transition: 'background 0.12s ease, color 0.12s ease, border-color 0.12s ease',
@@ -1062,12 +992,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                           <IconComp
-                            size={15}
+                            size={itemIconSize}
                             strokeWidth={1.8}
-                            color={isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8'}
+                            color={isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted}
                             style={{
                               flexShrink: 0,
-                              color: isActive || isSelected ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8',
+                              color: isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted,
                               transition: 'color 0.12s ease',
                             }}
                           />
@@ -1088,12 +1018,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             style={{
                               fontSize: 10,
                               fontWeight: 600,
-                              color: 'rgba(129, 140, 248, 0.9)',
+                              color: tokens.accentHex,
                               fontFamily: 'monospace',
                               padding: '1px 5px',
                               borderRadius: 4,
-                              background: 'rgba(99, 102, 241, 0.18)',
-                              border: '1px solid rgba(129, 140, 248, 0.3)',
+                              background: tokens.accentAlpha(0.18),
+                              border: `1px solid ${tokens.accentAlpha(0.3)}`,
                               flexShrink: 0,
                             }}
                           >
@@ -1108,193 +1038,442 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           /* ================= COMPACT DOCK MODE ================= */
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              height: '100%',
-              minHeight: 0,
-              width: '100%',
-              overflow: 'hidden',
-            }}
-          >
-            {/* Top Section */}
+          isVertical ? (
             <div
               style={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: 6,
-                width: '100%',
-                flexShrink: 0,
-              }}
-            >
-              {/* Collapse Button (Chevron Right) */}
-              <button
-                onClick={onClose}
-                title="Collapse toolbar · ⌘+Shift+A"
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: hoveredToolId === 'collapse' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                  border: 'none',
-                  color: hoveredToolId === 'collapse' ? '#ffffff' : '#94a3b8',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={() => setHoveredToolId('collapse')}
-                onMouseLeave={() => setHoveredToolId(null)}
-              >
-                <ChevronRight size={17} strokeWidth={1.9} />
-              </button>
-
-              {/* Divider */}
-              <div
-                style={{
-                  width: 24,
-                  height: 1,
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  margin: '2px 0',
-                }}
-              />
-            </div>
-
-            {/* Scrollable Tool Icons */}
-            <div
-              className="auzaar-custom-scrollbar"
-              style={{
-                flex: 1,
+                justifyContent: 'space-between',
+                height: '100%',
                 minHeight: 0,
                 width: '100%',
-                overflowY: 'auto',
-                overflowX: 'hidden',
-                overscrollBehavior: 'contain',
-                scrollbarWidth: 'none',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 6,
-                padding: '2px 0',
+                overflow: 'hidden',
               }}
             >
-              {dockTools.map((tool) => {
-                const IconComp = tool.icon;
-                const isActive = activeToolId === tool.id;
-                const isHovered = hoveredToolId === tool.id;
-                const isLastUsed = lastUsedToolId === tool.id;
-
-                return (
-                  <button
-                    key={tool.id}
-                    onClick={() => handleToolClick(isActive ? null : tool.id)}
-                    title={isLastUsed ? `${tool.name} · last used` : tool.name}
-                    onMouseEnter={() => setHoveredToolId(tool.id)}
-                    onMouseLeave={() => setHoveredToolId(null)}
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 10,
-                      background: isActive
-                        ? 'rgba(99, 102, 241, 0.18)'
-                        : isHovered
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : 'transparent',
-                      border: isActive
-                        ? '1px solid rgba(99, 102, 241, 0.4)'
-                        : '1px solid transparent',
-                      color: isActive ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'all 0.15s ease',
-                      position: 'relative',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <IconComp
-                      size={18}
-                      strokeWidth={1.85}
-                      color={isActive ? '#818cf8' : isHovered ? '#ffffff' : '#94a3b8'}
-                    />
-                    {isLastUsed && (
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: 6,
-                          right: 6,
-                          width: 5,
-                          height: 5,
-                          borderRadius: '50%',
-                          background: '#ffffff',
-                        }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-
-              {/* All Tools Catalog Button */}
-              <button
-                onClick={() => setActiveToolId((prev) => (prev === 'tools-catalog' ? null : 'tools-catalog'))}
-                title="Browse All Tools Catalog"
-                onMouseEnter={() => setHoveredToolId('tools-catalog')}
-                onMouseLeave={() => setHoveredToolId(null)}
+              {/* Top Section */}
+              <div
                 style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 10,
-                  background:
-                    activeToolId === 'tools-catalog'
-                      ? 'rgba(99, 102, 241, 0.22)'
-                      : hoveredToolId === 'tools-catalog'
-                      ? 'rgba(255, 255, 255, 0.08)'
-                      : 'transparent',
-                  border:
-                    activeToolId === 'tools-catalog'
-                      ? '1px solid rgba(99, 102, 241, 0.45)'
-                      : '1px solid transparent',
-                  color:
-                    activeToolId === 'tools-catalog'
-                      ? '#818cf8'
-                      : hoveredToolId === 'tools-catalog'
-                      ? '#ffffff'
-                      : '#94a3b8',
-                  cursor: 'pointer',
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.15s ease',
+                  gap: 6,
+                  width: '100%',
                   flexShrink: 0,
                 }}
               >
-                <LayoutGrid size={18} strokeWidth={1.85} />
-              </button>
-            </div>
+                {/* Collapse Button */}
+                <button
+                  onClick={onClose}
+                  title="Collapse toolbar · ⌘+Shift+A"
+                  style={{
+                    width: btnSize,
+                    height: btnSize,
+                    borderRadius: 10,
+                    background: hoveredToolId === 'collapse' ? tokens.colors.hoverBg : 'transparent',
+                    border: 'none',
+                    color: hoveredToolId === 'collapse' ? tokens.colors.textPrimary : tokens.colors.textSecondary,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease',
+                  }}
+                  onMouseEnter={() => setHoveredToolId('collapse')}
+                  onMouseLeave={() => setHoveredToolId(null)}
+                >
+                  <CollapseIcon size={iconPixels} strokeWidth={1.9} />
+                </button>
 
-            {/* Bottom Section: Settings & Expand Sidebar */}
+                {/* Divider */}
+                <div
+                  style={{
+                    width: 24,
+                    height: 1,
+                    background: tokens.colors.border,
+                    margin: '2px 0',
+                  }}
+                />
+              </div>
+
+              {/* Scrollable Tool Icons */}
+              <div
+                className="auzaar-custom-scrollbar"
+                style={{
+                  flex: 1,
+                  minHeight: 0,
+                  width: '100%',
+                  overflowY: 'auto',
+                  overflowX: 'hidden',
+                  overscrollBehavior: 'contain',
+                  scrollbarWidth: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '2px 0',
+                }}
+              >
+                {dockTools.map((tool) => {
+                  const IconComp = tool.icon;
+                  const isActive = activeToolId === tool.id;
+                  const isHovered = hoveredToolId === tool.id;
+                  const isLastUsed = lastUsedToolId === tool.id;
+
+                  return (
+                    <button
+                      key={tool.id}
+                      onClick={() => handleToolClick(isActive ? null : tool.id)}
+                      title={isLastUsed ? `${tool.name} · last used` : tool.name}
+                      onMouseEnter={() => setHoveredToolId(tool.id)}
+                      onMouseLeave={() => setHoveredToolId(null)}
+                      style={{
+                        width: btnSize,
+                        height: btnSize,
+                        borderRadius: 10,
+                        background: isActive
+                          ? tokens.accentAlpha(0.22)
+                          : isHovered
+                          ? tokens.colors.hoverBg
+                          : 'transparent',
+                        border: isActive
+                          ? `1px solid ${tokens.accentAlpha(0.4)}`
+                          : '1px solid transparent',
+                        color: isActive ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.15s ease',
+                        position: 'relative',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <IconComp
+                        size={iconPixels}
+                        strokeWidth={1.85}
+                        color={isActive ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary}
+                      />
+                      {isLastUsed && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            width: 5,
+                            height: 5,
+                            borderRadius: '50%',
+                            background: tokens.accentHex,
+                          }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+
+                {/* All Tools Catalog Button */}
+                <button
+                  onClick={() => setActiveToolId((prev) => (prev === 'tools-catalog' ? null : 'tools-catalog'))}
+                  title="Browse All Tools Catalog"
+                  onMouseEnter={() => setHoveredToolId('tools-catalog')}
+                  onMouseLeave={() => setHoveredToolId(null)}
+                  style={{
+                    width: btnSize,
+                    height: btnSize,
+                    borderRadius: 10,
+                    background:
+                      activeToolId === 'tools-catalog'
+                        ? tokens.accentAlpha(0.22)
+                        : hoveredToolId === 'tools-catalog'
+                        ? tokens.colors.hoverBg
+                        : 'transparent',
+                    border:
+                      activeToolId === 'tools-catalog'
+                        ? `1px solid ${tokens.accentAlpha(0.45)}`
+                        : '1px solid transparent',
+                    color:
+                      activeToolId === 'tools-catalog'
+                        ? tokens.accentHex
+                        : hoveredToolId === 'tools-catalog'
+                        ? tokens.colors.textPrimary
+                        : tokens.colors.textSecondary,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease',
+                    flexShrink: 0,
+                  }}
+                >
+                  <LayoutGrid size={iconPixels} strokeWidth={1.85} />
+                </button>
+              </div>
+
+              {/* Bottom Section: Settings & Expand Sidebar */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 6,
+                  width: '100%',
+                  flexShrink: 0,
+                }}
+              >
+                <div
+                  style={{
+                    width: 24,
+                    height: 1,
+                    background: tokens.colors.border,
+                    margin: '2px 0',
+                  }}
+                />
+
+                {/* Settings Button */}
+                <button
+                  onClick={() => setActiveToolId((prev) => (prev === 'settings' ? null : 'settings'))}
+                  title="Settings"
+                  onMouseEnter={() => setHoveredToolId('settings')}
+                  onMouseLeave={() => setHoveredToolId(null)}
+                  style={{
+                    width: btnSize,
+                    height: btnSize,
+                    borderRadius: 10,
+                    background:
+                      activeToolId === 'settings'
+                        ? tokens.accentAlpha(0.22)
+                        : hoveredToolId === 'settings'
+                        ? tokens.colors.hoverBg
+                        : 'transparent',
+                    border:
+                      activeToolId === 'settings'
+                        ? `1px solid ${tokens.accentAlpha(0.4)}`
+                        : '1px solid transparent',
+                    color:
+                      activeToolId === 'settings'
+                        ? tokens.accentHex
+                        : hoveredToolId === 'settings'
+                        ? tokens.colors.textPrimary
+                        : tokens.colors.textSecondary,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Settings
+                    size={iconPixels}
+                    strokeWidth={1.85}
+                    color={
+                      activeToolId === 'settings'
+                        ? tokens.accentHex
+                        : hoveredToolId === 'settings'
+                        ? tokens.colors.textPrimary
+                        : tokens.colors.textSecondary
+                    }
+                  />
+                </button>
+
+                {/* Auzaar Pro Brand Button (Extend sidebar) */}
+                <button
+                  onClick={() => setActiveToolId(null)}
+                  title="Auzaar Pro (Extend sidebar)"
+                  style={{
+                    width: btnSize,
+                    height: btnSize,
+                    borderRadius: 11,
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.18s ease',
+                    marginTop: 2,
+                    padding: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <img
+                    src={chrome.runtime.getURL('icons/icon48.png')}
+                    alt="Auzaar Pro"
+                    style={{ width: Math.max(20, btnSize - 4), height: Math.max(20, btnSize - 4), borderRadius: 9, objectFit: 'contain' }}
+                  />
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Horizontal Dock Mode (Top / Bottom) */
             <div
               style={{
                 display: 'flex',
-                flexDirection: 'column',
+                flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                justifyContent: 'space-between',
+                height: '100%',
                 width: '100%',
-                flexShrink: 0,
+                gap: 6,
+                overflow: 'hidden',
               }}
             >
+              {/* Brand Button */}
+              <button
+                onClick={() => setActiveToolId(null)}
+                title="Auzaar Pro (Extend sidebar)"
+                style={{
+                  width: btnSize,
+                  height: btnSize,
+                  borderRadius: 11,
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 0,
+                  flexShrink: 0,
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={chrome.runtime.getURL('icons/icon48.png')}
+                  alt="Auzaar Pro"
+                  style={{ width: Math.max(20, btnSize - 4), height: Math.max(20, btnSize - 4), borderRadius: 9, objectFit: 'contain' }}
+                />
+              </button>
+
               <div
                 style={{
-                  width: 24,
-                  height: 1,
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  margin: '2px 0',
+                  width: 1,
+                  height: 24,
+                  background: tokens.colors.border,
+                  margin: '0 2px',
+                  flexShrink: 0,
+                }}
+              />
+
+              {/* Horizontally Scrollable Tool Icons */}
+              <div
+                className="auzaar-custom-scrollbar"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: '100%',
+                  overflowX: 'auto',
+                  overflowY: 'hidden',
+                  overscrollBehavior: 'contain',
+                  scrollbarWidth: 'none',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '0 2px',
+                }}
+              >
+                {dockTools.map((tool) => {
+                  const IconComp = tool.icon;
+                  const isActive = activeToolId === tool.id;
+                  const isHovered = hoveredToolId === tool.id;
+                  const isLastUsed = lastUsedToolId === tool.id;
+
+                  return (
+                    <button
+                      key={tool.id}
+                      onClick={() => handleToolClick(isActive ? null : tool.id)}
+                      title={isLastUsed ? `${tool.name} · last used` : tool.name}
+                      onMouseEnter={() => setHoveredToolId(tool.id)}
+                      onMouseLeave={() => setHoveredToolId(null)}
+                      style={{
+                        width: btnSize,
+                        height: btnSize,
+                        borderRadius: 10,
+                        background: isActive
+                          ? tokens.accentAlpha(0.22)
+                          : isHovered
+                          ? tokens.colors.hoverBg
+                          : 'transparent',
+                        border: isActive
+                          ? `1px solid ${tokens.accentAlpha(0.4)}`
+                          : '1px solid transparent',
+                        color: isActive ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.15s ease',
+                        position: 'relative',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <IconComp
+                        size={iconPixels}
+                        strokeWidth={1.85}
+                        color={isActive ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary}
+                      />
+                      {isLastUsed && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            width: 5,
+                            height: 5,
+                            borderRadius: '50%',
+                            background: tokens.accentHex,
+                          }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+
+                {/* All Tools Catalog Button */}
+                <button
+                  onClick={() => setActiveToolId((prev) => (prev === 'tools-catalog' ? null : 'tools-catalog'))}
+                  title="Browse All Tools Catalog"
+                  onMouseEnter={() => setHoveredToolId('tools-catalog')}
+                  onMouseLeave={() => setHoveredToolId(null)}
+                  style={{
+                    width: btnSize,
+                    height: btnSize,
+                    borderRadius: 10,
+                    background:
+                      activeToolId === 'tools-catalog'
+                        ? tokens.accentAlpha(0.22)
+                        : hoveredToolId === 'tools-catalog'
+                        ? tokens.colors.hoverBg
+                        : 'transparent',
+                    border:
+                      activeToolId === 'tools-catalog'
+                        ? `1px solid ${tokens.accentAlpha(0.45)}`
+                        : '1px solid transparent',
+                    color:
+                      activeToolId === 'tools-catalog'
+                        ? tokens.accentHex
+                        : hoveredToolId === 'tools-catalog'
+                        ? tokens.colors.textPrimary
+                        : tokens.colors.textSecondary,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease',
+                    flexShrink: 0,
+                  }}
+                >
+                  <LayoutGrid size={iconPixels} strokeWidth={1.85} />
+                </button>
+              </div>
+
+              <div
+                style={{
+                  width: 1,
+                  height: 24,
+                  background: tokens.colors.border,
+                  margin: '0 2px',
+                  flexShrink: 0,
                 }}
               />
 
@@ -1305,25 +1484,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onMouseEnter={() => setHoveredToolId('settings')}
                 onMouseLeave={() => setHoveredToolId(null)}
                 style={{
-                  width: 38,
-                  height: 38,
+                  width: btnSize,
+                  height: btnSize,
                   borderRadius: 10,
                   background:
                     activeToolId === 'settings'
-                      ? 'rgba(99, 102, 241, 0.18)'
+                      ? tokens.accentAlpha(0.22)
                       : hoveredToolId === 'settings'
-                      ? 'rgba(255, 255, 255, 0.08)'
+                      ? tokens.colors.hoverBg
                       : 'transparent',
                   border:
                     activeToolId === 'settings'
-                      ? '1px solid rgba(99, 102, 241, 0.4)'
+                      ? `1px solid ${tokens.accentAlpha(0.4)}`
                       : '1px solid transparent',
                   color:
                     activeToolId === 'settings'
-                      ? '#818cf8'
+                      ? tokens.accentHex
                       : hoveredToolId === 'settings'
-                      ? '#ffffff'
-                      : '#94a3b8',
+                      ? tokens.colors.textPrimary
+                      : tokens.colors.textSecondary,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -1333,50 +1512,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
               >
                 <Settings
-                  size={18}
+                  size={iconPixels}
                   strokeWidth={1.85}
                   color={
                     activeToolId === 'settings'
-                      ? '#818cf8'
+                      ? tokens.accentHex
                       : hoveredToolId === 'settings'
-                      ? '#ffffff'
-                      : '#94a3b8'
+                      ? tokens.colors.textPrimary
+                      : tokens.colors.textSecondary
                   }
                 />
               </button>
 
-              {/* Auzaar Pro Brand Button (Extend sidebar) */}
+              {/* Collapse Button */}
               <button
-                onClick={() => setActiveToolId(null)}
-                title="Auzaar Pro (Extend sidebar)"
+                onClick={onClose}
+                title="Collapse toolbar · ⌘+Shift+A"
                 style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 11,
-                  background: 'transparent',
+                  width: btnSize,
+                  height: btnSize,
+                  borderRadius: 10,
+                  background: hoveredToolId === 'collapse' ? tokens.colors.hoverBg : 'transparent',
                   border: 'none',
+                  color: hoveredToolId === 'collapse' ? tokens.colors.textPrimary : tokens.colors.textSecondary,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  transition: 'all 0.18s ease',
-                  marginTop: 2,
-                  padding: 0,
-                  overflow: 'hidden',
+                  transition: 'all 0.15s ease',
+                  flexShrink: 0,
                 }}
+                onMouseEnter={() => setHoveredToolId('collapse')}
+                onMouseLeave={() => setHoveredToolId(null)}
               >
-                <img
-                  src={chrome.runtime.getURL('icons/icon48.png')}
-                  alt="Auzaar Pro"
-                  style={{ width: 34, height: 34, borderRadius: 9, objectFit: 'contain' }}
-                />
+                <CollapseIcon size={iconPixels} strokeWidth={1.9} />
               </button>
             </div>
-          </div>
+          )
         )}
       </aside>
 
-      {/* 2. Tool Panel (Attached directly to the left of the dock when a panel tool is active) */}
+      {/* 2. Tool Panel (Attached directly adjacent to the dock when a panel tool is active) */}
       {!isExtended && activeToolId && activeToolId !== 'responsive-viewer' && activeToolId !== 'web-scrape' && activeToolId !== 'reader-mode' && activeToolId !== 'save-pdf' && activeToolId !== 'webpage-markdown' && activeToolId !== 'tab-manager' && activeToolId !== 'encoder-decoder' && activeToolId !== 'subreddit-insights' && activeToolId !== 'reddit-user-analyzer' && activeToolId !== 'cross-post-finder' && activeToolId !== 'settings' && activeToolId !== 'tools-catalog' && (
         <div
           ref={toolPanelRef}
@@ -1388,22 +1564,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ? `${panelPosition.y}px`
               : activeToolId === 'json-formatter' && isJsonFullScreen
               ? 0
+              : isTop
+              ? `${dockSize + 24}px`
               : 12,
             right: panelPosition
               ? 'auto'
               : activeToolId === 'json-formatter'
               ? isJsonFullScreen
                 ? 0
-                : 80 // 52px dock + 12px margin + 16px clean gap
-              : 76,
-            bottom: activeToolId === 'json-formatter' && isJsonFullScreen ? 0 : undefined,
+                : isRight ? (dockSize + 24) : 'auto'
+              : isRight
+              ? `${dockSize + 24}px`
+              : 'auto',
+            bottom: activeToolId === 'json-formatter' && isJsonFullScreen
+              ? 0
+              : isBottom
+              ? `${dockSize + 24}px`
+              : undefined,
             left: panelPosition
               ? `${panelPosition.x}px`
               : activeToolId === 'json-formatter'
               ? isJsonFullScreen
                 ? 0
-                : 14
+                : isLeft ? (dockSize + 24) : 14
+              : isLeft
+              ? `${dockSize + 24}px`
+              : isHorizontal
+              ? '50%'
               : undefined,
+            transform: isHorizontal && !panelPosition && !(activeToolId === 'json-formatter' && isJsonFullScreen)
+              ? 'translateX(-50%)'
+              : 'none',
             width:
               activeToolId === 'json-formatter'
                 ? isJsonFullScreen
@@ -1458,24 +1649,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ? '100vh'
               : 'calc(100vh - 24px)',
             zIndex: activeToolId === 'json-formatter' && isJsonFullScreen ? 2147483647 : 2147483645,
-            background: '#141518',
+            background: tokens.colors.bgPanel,
             border:
               activeToolId === 'json-formatter' && isJsonFullScreen
                 ? 'none'
                 : isDraggingPanel
-                ? '1px solid rgba(132, 204, 22, 0.45)'
-                : '1px solid rgba(255, 255, 255, 0.08)',
+                ? `1px solid ${tokens.accentAlpha(0.55)}`
+                : `1px solid ${tokens.colors.border}`,
             borderRadius:
               activeToolId === 'json-formatter' && isJsonFullScreen
                 ? 0
                 : 16,
             boxShadow: isDraggingPanel
-              ? '0 25px 65px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(132, 204, 22, 0.35)'
-              : '0 20px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+              ? `0 25px 65px rgba(0, 0, 0, 0.85), 0 0 0 1px ${tokens.accentAlpha(0.35)}`
+              : tokens.colors.shadow,
             display: 'flex',
             flexDirection: 'column',
             fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-            color: '#f8fafc',
+            color: tokens.colors.textPrimary,
             userSelect: 'none',
             overflow: 'hidden',
             animation: panelPosition ? 'none' : 'auzaar-slide-in 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -1939,17 +2130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         />
       )}
 
-      {/* 7. Trial Expired Lock Screen Overlay */}
-      {lockedFeatureTool && (
-        <LockedFeatureOverlay
-          toolName={lockedFeatureTool.name}
-          onClose={() => setLockedFeatureTool(null)}
-          onOpenSettings={() => {
-            setLockedFeatureTool(null);
-            setActiveToolId('settings');
-          }}
-        />
-      )}
+
 
       {/* 8. Tools Catalog Modal Window */}
       {activeToolId === 'tools-catalog' && (

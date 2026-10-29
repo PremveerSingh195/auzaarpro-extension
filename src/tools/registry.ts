@@ -23,7 +23,6 @@ export const TOOLBOX_TOOLS: ToolBoxTool[] = [
     useCaseCategory: 'Content & Export',
     accentColor: '#6366f1', // Indigo
     status: 'active',
-    badge: 'Pro',
     shortcut: '⌘1 - ⌘4',
   },
   // 2. Responsive Viewer

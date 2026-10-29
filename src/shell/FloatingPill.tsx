@@ -1,36 +1,25 @@
 import React, { useState, useEffect, useRef } from "react";
+import { usePreferences } from "../licensing/preferencesManager";
+import { SidebarPosition } from "../licensing/types";
 
 interface FloatingPillProps {
   onOpen: () => void;
-  position?: "right" | "left";
+  position?: SidebarPosition;
 }
 
 export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position: propPosition }) => {
+  const { tokens } = usePreferences();
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Resolve side position (prop or saved preferences, default "right")
-  const [position, setPosition] = useState<"right" | "left">(propPosition || "right");
+  // Active position based on preferences or prop override
+  const position = propPosition || tokens.sidebarPosition;
+  const isRight = position === "right";
+  const isLeft = position === "left";
+  const isTop = position === "top";
+  const isBottom = position === "bottom";
 
-  useEffect(() => {
-    if (propPosition) {
-      setPosition(propPosition);
-      return;
-    }
-    try {
-      const saved = localStorage.getItem("auzaar_preferences");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.sidebarPosition === "left" || parsed?.sidebarPosition === "right") {
-          setPosition(parsed.sidebarPosition);
-        }
-      }
-    } catch {
-      // fallback to right
-    }
-  }, [propPosition]);
-
-  // Persisted vertical position (default 42% or clamped pixel value)
+  // Persisted vertical position for left/right dock (default 42% or clamped pixel value)
   const [topPos, setTopPos] = useState<string>(() => {
     try {
       return localStorage.getItem("auzaar_pill_y") || "42%";
@@ -47,6 +36,8 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position: pr
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return; // Left click only
+    if (isTop || isBottom) return; // Don't drag vertical coordinate if docked to top/bottom edge
+
     isDraggingRef.current = true;
     hasMovedRef.current = false;
     startYRef.current = e.clientY;
@@ -101,7 +92,7 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position: pr
     onOpen();
   };
 
-  const isRight = position === "right";
+  const borderStyle = `1px solid ${tokens.accentAlpha(0.4)}`;
 
   return (
     <div
@@ -113,32 +104,55 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position: pr
       title="Open Auzaar Pro (⌘+Shift+A) • Drag to move"
       style={{
         position: "fixed",
-        top: topPos,
+        top: isBottom ? "auto" : isTop ? 0 : topPos,
+        bottom: isBottom ? 0 : "auto",
         right: isRight ? 0 : "auto",
-        left: isRight ? "auto" : 0,
+        left: isLeft ? 0 : isTop || isBottom ? "50%" : "auto",
         zIndex: 2147483640,
         cursor: isDragging ? "grabbing" : "pointer",
-        transform: isHovered && !isDragging
-          ? isRight ? "translateX(-2px)" : "translateX(2px)"
-          : "translateX(0)",
-        transition: isDragging ? "none" : "transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, box-shadow 0.18s ease",
+        transform:
+          isHovered && !isDragging
+            ? isRight
+              ? "translateX(-2px)"
+              : isLeft
+              ? "translateX(2px)"
+              : isTop
+              ? "translate(-50%, 2px)"
+              : "translate(-50%, -2px)"
+            : isTop || isBottom
+            ? "translate(-50%, 0)"
+            : "translateX(0)",
+        transition: isDragging
+          ? "none"
+          : "transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, box-shadow 0.18s ease",
         display: "flex",
         alignItems: "center",
-        padding: isRight ? "3px 3px 3px 5px" : "3px 5px 3px 3px",
-        borderTopLeftRadius: isRight ? 7 : 0,
-        borderBottomLeftRadius: isRight ? 7 : 0,
-        borderTopRightRadius: isRight ? 0 : 7,
-        borderBottomRightRadius: isRight ? 0 : 7,
-        background: "linear-gradient(135deg, rgba(15, 17, 26, 0.92) 0%, rgba(30, 27, 75, 0.92) 100%)",
+        padding: isRight
+          ? "3px 3px 3px 5px"
+          : isLeft
+          ? "3px 5px 3px 3px"
+          : isTop
+          ? "3px 6px 5px 6px"
+          : "5px 6px 3px 6px",
+        borderTopLeftRadius: isRight ? 7 : isBottom ? 7 : 0,
+        borderBottomLeftRadius: isRight ? 7 : isTop ? 7 : 0,
+        borderTopRightRadius: isLeft ? 7 : isBottom ? 7 : 0,
+        borderBottomRightRadius: isLeft ? 7 : isTop ? 7 : 0,
+        background: tokens.isDark
+          ? "linear-gradient(135deg, rgba(15, 17, 26, 0.92) 0%, rgba(30, 27, 75, 0.92) 100%)"
+          : "linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.96) 100%)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
-        border: "1px solid rgba(99, 102, 241, 0.35)",
-        borderRight: isRight ? "none" : "1px solid rgba(99, 102, 241, 0.35)",
-        borderLeft: isRight ? "1px solid rgba(99, 102, 241, 0.35)" : "none",
-        opacity: isHovered || isDragging ? 1 : 0.72,
-        boxShadow: isHovered || isDragging
-          ? "0 4px 16px rgba(99, 102, 241, 0.45), 0 0 8px rgba(99, 102, 241, 0.25)"
-          : "0 2px 8px rgba(0, 0, 0, 0.35)",
+        border: borderStyle,
+        borderRight: isRight ? "none" : borderStyle,
+        borderLeft: isLeft ? "none" : borderStyle,
+        borderTop: isTop ? "none" : borderStyle,
+        borderBottom: isBottom ? "none" : borderStyle,
+        opacity: isHovered || isDragging ? 1 : 0.75,
+        boxShadow:
+          isHovered || isDragging
+            ? `0 4px 16px ${tokens.accentAlpha(0.45)}, 0 0 8px ${tokens.accentAlpha(0.25)}`
+            : "0 2px 8px rgba(0, 0, 0, 0.35)",
         userSelect: "none",
         WebkitUserSelect: "none",
       }}
@@ -148,7 +162,7 @@ export const FloatingPill: React.FC<FloatingPillProps> = ({ onOpen, position: pr
           width: 18,
           height: 18,
           borderRadius: 4,
-          background: "rgba(99, 102, 241, 0.22)",
+          background: tokens.accentAlpha(0.22),
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

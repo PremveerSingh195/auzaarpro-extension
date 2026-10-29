@@ -38,6 +38,8 @@
     transform: scale(1.05);
     box-shadow: 0 0 45px rgba(99, 102, 241, 0.8);
   }
+}
+
 @keyframes auzaar-dot-pulse {
   0% {
     transform: scale(0.9);

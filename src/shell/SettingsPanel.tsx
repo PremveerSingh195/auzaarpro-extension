@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Settings,
@@ -8,20 +8,13 @@ import {
   LayoutGrid,
   HardDrive,
   Upload,
-  Sparkles,
   Check,
   Download,
   AlertCircle,
-  KeyRound,
-  RotateCcw,
-  Loader2,
-  LogOut,
   Sliders,
 } from 'lucide-react';
 import { getShadowRootMount } from '../tools/screenshot/portalHelper';
 import {
-  TrialState,
-  LicenseState,
   ExtensionPreferences,
   AccentColor,
   ThemePreference,
@@ -31,16 +24,14 @@ import {
 import {
   DEFAULT_PREFERENCES,
   ACCENT_COLOR_MAP,
-  initOrValidateTrial,
-  calculateRemainingTrialTime,
   formatStatusDisplay,
-  verifyAndActivateLicense,
-  deactivateLicenseKey,
   exportSettingsToJson,
   importSettingsFromJson,
-  AUZAAR_PRICING_URL,
-  openPricingPage,
 } from '../licensing/licenseEngine';
+import {
+  usePreferences,
+  savePreferences,
+} from '../licensing/preferencesManager';
 
 export interface SettingsPanelProps {
   onClose: () => void;
@@ -64,35 +55,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     return ['account', 'appearance', 'backup'].includes(initialTab) ? initialTab : 'account';
   });
 
-  // Preferences
-  const [preferences, setPreferences] = useState<ExtensionPreferences>(() => {
-    try {
-      const saved = localStorage.getItem('auzaar_preferences');
-      if (saved) {
-        return { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
-      }
-    } catch {}
-    return DEFAULT_PREFERENCES;
-  });
-
-  // License & Trial State
-  const [licenseState, setLicenseState] = useState<LicenseState>(() => {
-    const trial = initOrValidateTrial();
-    return {
-      status: 'trial',
-      plan: 'trial',
-      machineId: trial.machineId,
-      trial,
-    };
-  });
+  // Reactive Preferences & Appearance Design Tokens
+  const { preferences, updatePreference: setPrefValue, tokens } = usePreferences();
 
   // Form & Interaction State
-  const [inputLicenseKey, setInputLicenseKey] = useState<string>('');
-  const [isActivating, setIsActivating] = useState<boolean>(false);
-  const [activationFeedback, setActivationFeedback] = useState<{
-    type: 'success' | 'error' | 'info';
-    message: string;
-  } | null>(null);
   const [backupFeedback, setBackupFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -100,163 +66,21 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Auto-dismiss success feedback after 5 seconds
-  useEffect(() => {
-    if (activationFeedback && activationFeedback.type === 'success') {
-      const timer = setTimeout(() => {
-        setActivationFeedback(null);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [activationFeedback]);
-
-  // Load persisted license and preferences from chrome.storage
-  useEffect(() => {
-    try {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.get(
-          ['auzaar_preferences', 'auzaar_license_state', 'auzaar_trial_state'],
-          (res: Record<string, any>) => {
-            if (res?.auzaar_preferences) {
-              setPreferences((prev) => ({ ...prev, ...res.auzaar_preferences }));
-            }
-            const storedState = res?.auzaar_license_state as LicenseState | undefined;
-            if (storedState) {
-              const loadedTrial = initOrValidateTrial(
-                storedState.trial || res.auzaar_trial_state
-              );
-              setLicenseState({
-                ...storedState,
-                trial: loadedTrial,
-              });
-            } else if (res?.auzaar_trial_state) {
-              const validatedTrial = initOrValidateTrial(res.auzaar_trial_state);
-              setLicenseState((prev) => ({
-                ...prev,
-                trial: validatedTrial,
-              }));
-            }
-          }
-        );
-      }
-    } catch {}
-  }, []);
-
-  // Save preferences changes
+  // Save preferences changes with instant reactive update
   const updatePreference = <K extends keyof ExtensionPreferences>(
     key: K,
     val: ExtensionPreferences[K]
   ) => {
-    const next = { ...preferences, [key]: val };
-    setPreferences(next);
-    try {
-      localStorage.setItem('auzaar_preferences', JSON.stringify(next));
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.set({
-          auzaar_preferences: next,
-          toolbox_settings: next,
-        });
-        if (chrome.storage.sync) {
-          chrome.storage.sync.set({ auzaar_preferences: next }).catch(() => {});
-        }
-      }
-    } catch {}
+    setPrefValue(key, val);
     if (onPreferencesChange) {
-      onPreferencesChange(next);
+      onPreferencesChange({ ...preferences, [key]: val });
     }
-  };
-
-  // License key input formatting (XXXX-XXXX-XXXX-XXXX)
-  const handleKeyInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (raw.length > 16) raw = raw.substring(0, 16);
-
-    const parts = raw.match(/.{1,4}/g) || [];
-    setInputLicenseKey(parts.join('-'));
-  };
-
-  // License Activation
-  const handleActivate = async () => {
-    if (!inputLicenseKey.trim()) {
-      setActivationFeedback({
-        type: 'error',
-        message: 'Please enter a license key.',
-      });
-      return;
-    }
-
-    setIsActivating(true);
-    setActivationFeedback(null);
-
-    const result = await verifyAndActivateLicense(
-      inputLicenseKey,
-      licenseState.machineId
-    );
-
-    setIsActivating(false);
-
-    if (result.success) {
-      const nextState: LicenseState = {
-        ...licenseState,
-        status: 'active',
-        plan: result.plan || 'lifetime',
-        licenseKey: inputLicenseKey.trim().toUpperCase(),
-        licenseInstanceId: result.licenseInstanceId,
-        activatedAt: Date.now(),
-      };
-      setLicenseState(nextState);
-      setInputLicenseKey('');
-      setActivationFeedback({
-        type: 'success',
-        message: result.message,
-      });
-
-      try {
-        localStorage.setItem('auzaar_license_state', JSON.stringify(nextState));
-        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-          chrome.storage.local.set({ auzaar_license_state: nextState });
-          if (chrome.storage.sync) {
-            chrome.storage.sync.set({ auzaar_license_state: nextState }).catch(() => {});
-          }
-        }
-      } catch {}
-    } else {
-      setActivationFeedback({
-        type: 'error',
-        message: result.error || 'Failed to activate license. Please try again.',
-      });
-    }
-  };
-
-  // License Deactivation
-  const handleDeactivate = () => {
-    if (licenseState.licenseKey && licenseState.licenseInstanceId) {
-      deactivateLicenseKey(licenseState.licenseKey, licenseState.licenseInstanceId).catch(() => {});
-    }
-    const nextState: LicenseState = {
-      status: 'trial',
-      plan: 'trial',
-      machineId: licenseState.machineId,
-      trial: licenseState.trial,
-    };
-    setLicenseState(nextState);
-    setActivationFeedback({
-      type: 'info',
-      message: 'License deactivated on this device.',
-    });
-
-    try {
-      localStorage.setItem('auzaar_license_state', JSON.stringify(nextState));
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.set({ auzaar_license_state: nextState });
-      }
-    } catch {}
   };
 
   // Backup: Export Settings
   const handleExport = () => {
     const jsonStr = exportSettingsToJson(preferences, {
-      licensePlan: licenseState.plan,
+      licensePlan: 'free',
     });
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -286,13 +110,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       const res = importSettingsFromJson(content);
       if (res.success && res.preferences) {
         const next = { ...preferences, ...res.preferences };
-        setPreferences(next);
-        try {
-          localStorage.setItem('auzaar_preferences', JSON.stringify(next));
-          if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-            chrome.storage.local.set({ auzaar_preferences: next });
-          }
-        } catch {}
+        savePreferences(next);
         if (onPreferencesChange) onPreferencesChange(next);
 
         setBackupFeedback({
@@ -311,9 +129,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     e.target.value = '';
   };
 
-  // Status display calculations (Matches Screenshot 1: 'Trial · 23 hours remaining')
-  const statusDisplay = formatStatusDisplay(licenseState);
-
+  // Status display calculations (Always 100% Free Edition)
+  const statusDisplay = formatStatusDisplay();
 
   return createPortal(
     <div
@@ -337,22 +154,23 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         }
       }}
     >
-      {/* Settings Modal Window matching Screenshots 1, 2, 3 */}
+      {/* Settings Modal Window */}
       <div
         style={{
           width: '100%',
           maxWidth: 920,
           height: 600,
           maxHeight: 'calc(100vh - 32px)',
-          background: '#1c1c1f',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          background: tokens.colors.bgCard,
+          border: `1px solid ${tokens.colors.border}`,
           borderRadius: 16,
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          boxShadow: '0 25px 65px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-          color: '#f4f4f5',
+          boxShadow: tokens.colors.shadow,
+          color: tokens.colors.textPrimary,
           boxSizing: 'border-box',
+          transition: 'background 0.2s ease, border-color 0.2s ease, color 0.2s ease',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -365,20 +183,23 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0 16px',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-            background: '#1c1c1f',
+            borderBottom: `1px solid ${tokens.colors.borderSubtle}`,
+            background: tokens.colors.bgCard,
             flexShrink: 0,
             userSelect: 'none',
           }}
         >
           {/* Left Title: Cog Icon + Settings */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <Settings size={15} style={{ color: '#a1a1aa' }} />
+            <Settings
+              size={18}
+              style={{ color: tokens.colors.textSecondary, flexShrink: 0 }}
+            />
             <span
               style={{
-                fontSize: 13.5,
+                fontSize: 14,
                 fontWeight: 600,
-                color: '#f4f4f5',
+                color: tokens.colors.textPrimary,
                 letterSpacing: '-0.01em',
               }}
             >
@@ -386,53 +207,73 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </span>
           </div>
 
-          {/* Right Controls: Pin & Close X */}
+          {/* Right Action Controls: Pin + Close */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             {onTogglePin && (
               <button
                 onClick={onTogglePin}
-                title={isPinned ? 'Unpin modal' : 'Pin modal'}
+                title={isPinned ? 'Unpin modal' : 'Pin modal (keep open on outside clicks)'}
+                aria-label={isPinned ? 'Unpin modal' : 'Pin modal'}
                 style={{
-                  background: isPinned ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                  border: isPinned ? '1px solid rgba(56, 189, 248, 0.35)' : 'none',
-                  color: isPinned ? '#38bdf8' : '#9ca3af',
-                  borderRadius: 6,
                   width: 28,
                   height: 28,
+                  borderRadius: 6,
+                  border: isPinned ? `1px solid ${tokens.accentAlpha(0.4)}` : 'none',
+                  background: isPinned
+                    ? tokens.accentAlpha(0.2)
+                    : 'transparent',
+                  color: isPinned ? tokens.accentHex : tokens.colors.textSecondary,
+                  cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
+                  transition: 'all 0.12s ease',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isPinned) {
+                    e.currentTarget.style.background = tokens.colors.hoverBg;
+                    e.currentTarget.style.color = tokens.colors.textPrimary;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isPinned) {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = tokens.colors.textSecondary;
+                  }
                 }}
               >
-                <Pin size={14} style={{ transform: isPinned ? 'rotate(45deg)' : 'none' }} />
+                <Pin
+                  size={14}
+                  fill={isPinned ? tokens.accentHex : 'none'}
+                  style={{ transform: 'rotate(45deg)' }}
+                />
               </button>
             )}
 
             <button
               onClick={onClose}
               title="Close Settings (Esc)"
+              aria-label="Close Settings"
               style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#9ca3af',
-                borderRadius: 6,
                 width: 28,
                 height: 28,
+                borderRadius: 6,
+                border: 'none',
+                background: 'transparent',
+                color: tokens.colors.textSecondary,
+                cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'all 0.12s ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#ffffff';
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
+                e.currentTarget.style.background = tokens.colors.hoverBg;
+                e.currentTarget.style.color = tokens.colors.textPrimary;
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.color = '#9ca3af';
                 e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.color = tokens.colors.textSecondary;
               }}
             >
               <X size={15} />
@@ -440,35 +281,42 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
         </div>
 
-        {/* ================= 2. TWO-COLUMN SPLIT ================= */}
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-          {/* ================= LEFT NAVIGATION COLUMN ================= */}
+        {/* ================= 2. MAIN BODY (2-COLUMN LAYOUT) ================= */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            overflow: 'hidden',
+          }}
+        >
+          {/* ================= LEFT SIDEBAR NAVIGATION ================= */}
           <div
             style={{
               width: 220,
-              flexShrink: 0,
-              background: '#1c1c1f',
-              borderRight: '1px solid rgba(255, 255, 255, 0.06)',
-              padding: '12px 8px',
+              borderRight: `1px solid ${tokens.colors.borderSubtle}`,
+              background: tokens.colors.bgPanel,
               display: 'flex',
               flexDirection: 'column',
-              gap: 14,
-              overflowY: 'auto',
+              justifyContent: 'space-between',
+              padding: '14px 10px',
+              flexShrink: 0,
               boxSizing: 'border-box',
+              userSelect: 'none',
             }}
           >
-            {/* General Section */}
+            {/* Top Navigation Links */}
             <div>
               <div
                 style={{
-                  fontSize: 11.5,
-                  fontWeight: 500,
-                  color: '#71717a',
-                  padding: '4px 10px 6px',
-                  letterSpacing: '0.01em',
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  color: tokens.colors.textMuted,
+                  padding: '4px 10px 8px',
                 }}
               >
-                General
+                Preferences
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -484,8 +332,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     borderRadius: 8,
                     border: 'none',
                     background:
-                      activeTab === 'account' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                    color: activeTab === 'account' ? '#ffffff' : '#a1a1aa',
+                      activeTab === 'account' ? (tokens.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)') : 'transparent',
+                    color: activeTab === 'account' ? tokens.colors.textPrimary : tokens.colors.textSecondary,
                     fontSize: 13,
                     fontWeight: activeTab === 'account' ? 600 : 400,
                     cursor: 'pointer',
@@ -494,21 +342,21 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   }}
                   onMouseEnter={(e) => {
                     if (activeTab !== 'account') {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
-                      e.currentTarget.style.color = '#ffffff';
+                      e.currentTarget.style.background = tokens.colors.hoverBg;
+                      e.currentTarget.style.color = tokens.colors.textPrimary;
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (activeTab !== 'account') {
                       e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = '#a1a1aa';
+                      e.currentTarget.style.color = tokens.colors.textSecondary;
                     }
                   }}
                 >
                   <User
                     size={16}
                     style={{
-                      color: activeTab === 'account' ? '#38bdf8' : '#a1a1aa',
+                      color: activeTab === 'account' ? tokens.accentHex : tokens.colors.textSecondary,
                       flexShrink: 0,
                     }}
                   />
@@ -527,8 +375,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     borderRadius: 8,
                     border: 'none',
                     background:
-                      activeTab === 'appearance' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                    color: activeTab === 'appearance' ? '#ffffff' : '#a1a1aa',
+                      activeTab === 'appearance' ? (tokens.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)') : 'transparent',
+                    color: activeTab === 'appearance' ? tokens.colors.textPrimary : tokens.colors.textSecondary,
                     fontSize: 13,
                     fontWeight: activeTab === 'appearance' ? 600 : 400,
                     cursor: 'pointer',
@@ -537,21 +385,21 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   }}
                   onMouseEnter={(e) => {
                     if (activeTab !== 'appearance') {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
-                      e.currentTarget.style.color = '#ffffff';
+                      e.currentTarget.style.background = tokens.colors.hoverBg;
+                      e.currentTarget.style.color = tokens.colors.textPrimary;
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (activeTab !== 'appearance') {
                       e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = '#a1a1aa';
+                      e.currentTarget.style.color = tokens.colors.textSecondary;
                     }
                   }}
                 >
                   <LayoutGrid
                     size={16}
                     style={{
-                      color: activeTab === 'appearance' ? '#38bdf8' : '#a1a1aa',
+                      color: activeTab === 'appearance' ? tokens.accentHex : tokens.colors.textSecondary,
                       flexShrink: 0,
                     }}
                   />
@@ -570,8 +418,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     borderRadius: 8,
                     border: 'none',
                     background:
-                      activeTab === 'backup' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                    color: activeTab === 'backup' ? '#ffffff' : '#a1a1aa',
+                      activeTab === 'backup' ? (tokens.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)') : 'transparent',
+                    color: activeTab === 'backup' ? tokens.colors.textPrimary : tokens.colors.textSecondary,
                     fontSize: 13,
                     fontWeight: activeTab === 'backup' ? 600 : 400,
                     cursor: 'pointer',
@@ -580,21 +428,21 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   }}
                   onMouseEnter={(e) => {
                     if (activeTab !== 'backup') {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
-                      e.currentTarget.style.color = '#ffffff';
+                      e.currentTarget.style.background = tokens.colors.hoverBg;
+                      e.currentTarget.style.color = tokens.colors.textPrimary;
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (activeTab !== 'backup') {
                       e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = '#a1a1aa';
+                      e.currentTarget.style.color = tokens.colors.textSecondary;
                     }
                   }}
                 >
                   <HardDrive
                     size={16}
                     style={{
-                      color: activeTab === 'backup' ? '#38bdf8' : '#a1a1aa',
+                      color: activeTab === 'backup' ? tokens.accentHex : tokens.colors.textSecondary,
                       flexShrink: 0,
                     }}
                   />
@@ -602,15 +450,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 </button>
               </div>
             </div>
-
-
           </div>
 
           {/* ================= RIGHT CONTENT AREA ================= */}
           <div
             style={{
               flex: 1,
-              background: '#19191c',
+              background: tokens.colors.bgContent,
               padding: '24px 28px',
               overflowY: 'auto',
               boxSizing: 'border-box',
@@ -619,14 +465,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               gap: 14,
             }}
           >
-            {/* ================= VIEW: ACCOUNT (Screenshot 1) ================= */}
+            {/* ================= VIEW: ACCOUNT ================= */}
             {activeTab === 'account' && (
               <>
                 {/* 1. Status Card */}
                 <div
                   style={{
-                    background: '#212124',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    background: tokens.colors.bgSubCard,
+                    border: `1px solid ${tokens.colors.borderSubtle}`,
                     borderRadius: 12,
                     padding: '18px 20px',
                     display: 'flex',
@@ -635,363 +481,186 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: '#f4f4f5' }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: tokens.colors.textPrimary }}>
                       {statusDisplay.title}
                     </div>
-                    {statusDisplay.isLicensed ? (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 7,
-                          fontSize: 13,
-                          color: '#e4e4e7',
-                          marginTop: 4,
-                        }}
-                      >
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            width: 7,
-                            height: 7,
-                            borderRadius: '50%',
-                            background: '#22c55e',
-                            boxShadow: '0 0 8px rgba(34, 197, 94, 0.8)',
-                          }}
-                        />
-                        <span>{statusDisplay.subtitle}</span>
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: 13, color: '#a1a1aa', marginTop: 4 }}>
-                        {statusDisplay.subtitle}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* If NOT licensed: show "✨ Get lifetime" button */}
-                  {!statusDisplay.isLicensed ? (
-                    <button
-                      onClick={() => {
-                        openPricingPage(AUZAAR_PRICING_URL);
-                      }}
-                      title="Get Lifetime Access"
-                      aria-label="Get Lifetime Access"
-                      style={{
-                        height: 34,
-                        borderRadius: 9999,
-                        background: '#ffffff',
-                        border: 'none',
-                        color: '#18181b',
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        padding: '0 16px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
-                        transition: 'all 0.15s ease',
-                        flexShrink: 0,
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-1px)';
-                        e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.45)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.35)';
-                      }}
-                    >
-                      <Sparkles size={13} />
-                      <span>Get lifetime</span>
-                    </button>
-                  ) : (
-                    /* If licensed: show Lifetime Member badge instead of Get Lifetime button */
                     <div
                       style={{
-                        display: 'inline-flex',
+                        display: 'flex',
                         alignItems: 'center',
-                        gap: 6,
-                        height: 32,
-                        padding: '0 14px',
-                        borderRadius: 9999,
-                        background: 'rgba(34, 197, 94, 0.1)',
-                        border: '1px solid rgba(34, 197, 94, 0.28)',
-                        color: '#4ade80',
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        letterSpacing: '0.02em',
-                        flexShrink: 0,
+                        gap: 7,
+                        fontSize: 13,
+                        color: tokens.colors.textPrimary,
+                        marginTop: 4,
                       }}
                     >
-                      <Sparkles size={13} style={{ color: '#4ade80' }} />
-                      <span>
-                        {licenseState.plan === 'lifetime'
-                          ? 'Lifetime Member'
-                          : `${licenseState.plan.charAt(0).toUpperCase() + licenseState.plan.slice(1)} Member`}
-                      </span>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          width: 7,
+                          height: 7,
+                          borderRadius: '50%',
+                          background: '#22c55e',
+                          boxShadow: '0 0 8px rgba(34, 197, 94, 0.8)',
+                        }}
+                      />
+                      <span>{statusDisplay.subtitle}</span>
                     </div>
-                  )}
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      height: 32,
+                      padding: '0 14px',
+                      borderRadius: 9999,
+                      background: `${tokens.accentHex}18`,
+                      border: `1px solid ${tokens.accentHex}40`,
+                      color: tokens.accentHex,
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      letterSpacing: '0.02em',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Check size={14} style={{ color: tokens.accentHex }} />
+                    <span>100% Free</span>
+                  </div>
                 </div>
 
-                {/* 2. License Key Card */}
+                {/* 2. License & Full Access Card */}
                 <div
                   style={{
-                    background: '#212124',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    background: tokens.colors.bgSubCard,
+                    border: `1px solid ${tokens.colors.borderSubtle}`,
                     borderRadius: 12,
                     padding: '18px 20px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 12,
+                    gap: 14,
+                    transition: 'background 0.2s ease, border-color 0.2s ease',
                   }}
                 >
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#f4f4f5' }}>
-                    License key
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: tokens.colors.textPrimary }}>
+                      Full Access Unlocked
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        color: tokens.colors.textMuted,
+                        background: tokens.colors.hoverBg,
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                        border: `1px solid ${tokens.colors.borderSubtle}`,
+                      }}
+                    >
+                      v1.2.2
+                    </div>
                   </div>
 
-                  {licenseState.status === 'active' ? (
+                  <div style={{ fontSize: 13, color: tokens.colors.textSecondary, lineHeight: 1.5 }}>
+                    Auzaar Pro is completely free for everyone. All 47+ developer, design, scraping, and productivity tools are unlocked with no payment, subscription, or license key required.
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(2, 1fr)',
+                      gap: 10,
+                      marginTop: 4,
+                    }}
+                  >
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '12px 16px',
-                        background: 'rgba(34, 197, 94, 0.07)',
-                        border: '1px solid rgba(34, 197, 94, 0.25)',
-                        borderRadius: 9,
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div
-                          style={{
-                            width: 26,
-                            height: 26,
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 2px 6px rgba(34, 197, 94, 0.35)',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <Check size={14} strokeWidth={2.5} />
-                        </div>
-                        <div>
-                          <div
-                            style={{
-                              fontSize: 13.5,
-                              fontWeight: 600,
-                              color: '#f4f4f5',
-                              fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace",
-                              letterSpacing: '0.04em',
-                            }}
-                          >
-                            {licenseState.licenseKey || 'AUZR-••••-••••-PASS'}
-                          </div>
-                          <div
-                            style={{
-                              fontSize: 11.5,
-                              color: '#86efac',
-                              marginTop: 2,
-                              fontWeight: 500,
-                            }}
-                          >
-                            {licenseState.plan === 'lifetime'
-                              ? 'Active Lifetime License · All 47 Tools Unlocked'
-                              : `Active ${licenseState.plan.charAt(0).toUpperCase() + licenseState.plan.slice(1)} License`}
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={handleDeactivate}
-                        title="Deactivate license on this device"
-                        style={{
-                          height: 30,
-                          borderRadius: 9999,
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          border: '1px solid rgba(255, 255, 255, 0.1)',
-                          color: '#f87171',
-                          fontSize: 12,
-                          fontWeight: 500,
-                          padding: '0 12px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                          flexShrink: 0,
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.14)';
-                          e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)';
-                          e.currentTarget.style.color = '#ef4444';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                          e.currentTarget.style.color = '#f87171';
-                        }}
-                      >
-                        <LogOut size={12} />
-                        <span>Deactivate</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <input
-                        type="text"
-                        placeholder="XXXX-XXXX-XXXX-XXXX"
-                        value={inputLicenseKey}
-                        onChange={handleKeyInputChange}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleActivate();
-                        }}
-                        style={{
-                          flex: 1,
-                          height: 36,
-                          background: '#18181b',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          borderRadius: 8,
-                          padding: '0 12px',
-                          fontSize: 13,
-                          color: '#ffffff',
-                          fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                          letterSpacing: '0.05em',
-                          outline: 'none',
-                        }}
-                        onFocus={(e) => {
-                          e.currentTarget.style.borderColor = 'rgba(56, 189, 248, 0.5)';
-                        }}
-                        onBlur={(e) => {
-                          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
-                        }}
-                      />
-
-                      <button
-                        onClick={handleActivate}
-                        disabled={isActivating}
-                        style={{
-                          height: 36,
-                          borderRadius: 9999,
-                          background: isActivating
-                            ? 'rgba(255, 255, 255, 0.04)'
-                            : 'rgba(255, 255, 255, 0.08)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          color: '#e4e4e7',
-                          fontSize: 13,
-                          fontWeight: 500,
-                          padding: '0 18px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          cursor: isActivating ? 'not-allowed' : 'pointer',
-                          transition: 'all 0.15s ease',
-                          flexShrink: 0,
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isActivating) {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
-                            e.currentTarget.style.color = '#ffffff';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isActivating) {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
-                            e.currentTarget.style.color = '#e4e4e7';
-                          }
-                        }}
-                      >
-                        {isActivating ? (
-                          <Loader2 size={13} style={{ animation: 'auzaar-spin 1s linear infinite' }} />
-                        ) : (
-                          <Check size={13} />
-                        )}
-                        <span>{isActivating ? 'Verifying...' : 'Activate'}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Feedback Notification with Dismiss */}
-                  {activationFeedback && (
-                    <div
-                      style={{
-                        fontSize: 12,
+                        gap: 8,
                         padding: '8px 12px',
-                        borderRadius: 6,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        background:
-                          activationFeedback.type === 'success'
-                            ? 'rgba(34, 197, 94, 0.1)'
-                            : activationFeedback.type === 'info'
-                            ? 'rgba(56, 189, 248, 0.1)'
-                            : 'rgba(239, 68, 68, 0.1)',
-                        color:
-                          activationFeedback.type === 'success'
-                            ? '#4ade80'
-                            : activationFeedback.type === 'info'
-                            ? '#38bdf8'
-                            : '#f87171',
-                        border:
-                          activationFeedback.type === 'success'
-                            ? '1px solid rgba(34, 197, 94, 0.25)'
-                            : activationFeedback.type === 'info'
-                            ? '1px solid rgba(56, 189, 248, 0.25)'
-                            : '1px solid rgba(239, 68, 68, 0.25)',
+                        background: tokens.colors.hoverBg,
+                        border: `1px solid ${tokens.colors.borderSubtle}`,
+                        borderRadius: 8,
+                        fontSize: 12.5,
+                        color: tokens.colors.textPrimary,
+                        fontWeight: 500,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                        {activationFeedback.type === 'success' ? (
-                          <Check size={13} strokeWidth={2.5} />
-                        ) : (
-                          <AlertCircle size={13} strokeWidth={2} />
-                        )}
-                        <span>{activationFeedback.message}</span>
-                      </div>
-                      <button
-                        onClick={() => setActivationFeedback(null)}
-                        aria-label="Dismiss notification"
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'inherit',
-                          opacity: 0.7,
-                          cursor: 'pointer',
-                          padding: 2,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.opacity = '1';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.opacity = '0.7';
-                        }}
-                      >
-                        <X size={13} />
-                      </button>
+                      <Check size={14} style={{ color: '#22c55e', flexShrink: 0 }} />
+                      <span>All 47 Tools Included</span>
                     </div>
-                  )}
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '8px 12px',
+                        background: tokens.colors.hoverBg,
+                        border: `1px solid ${tokens.colors.borderSubtle}`,
+                        borderRadius: 8,
+                        fontSize: 12.5,
+                        color: tokens.colors.textPrimary,
+                        fontWeight: 500,
+                      }}
+                    >
+                      <Check size={14} style={{ color: '#22c55e', flexShrink: 0 }} />
+                      <span>No Account or Key Needed</span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '8px 12px',
+                        background: tokens.colors.hoverBg,
+                        border: `1px solid ${tokens.colors.borderSubtle}`,
+                        borderRadius: 8,
+                        fontSize: 12.5,
+                        color: tokens.colors.textPrimary,
+                        fontWeight: 500,
+                      }}
+                    >
+                      <Check size={14} style={{ color: '#22c55e', flexShrink: 0 }} />
+                      <span>Offline & Privacy-First</span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '8px 12px',
+                        background: tokens.colors.hoverBg,
+                        border: `1px solid ${tokens.colors.borderSubtle}`,
+                        borderRadius: 8,
+                        fontSize: 12.5,
+                        color: tokens.colors.textPrimary,
+                        fontWeight: 500,
+                      }}
+                    >
+                      <Check size={14} style={{ color: '#22c55e', flexShrink: 0 }} />
+                      <span>Zero Restrictions</span>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
 
-            {/* ================= VIEW: APPEARANCE (Screenshot 2) ================= */}
+            {/* ================= VIEW: APPEARANCE ================= */}
             {activeTab === 'appearance' && (
               <div
                 style={{
-                  background: '#212124',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                  background: tokens.colors.bgSubCard,
+                  border: `1px solid ${tokens.colors.borderSubtle}`,
                   borderRadius: 12,
                   padding: '8px 20px',
                   display: 'flex',
                   flexDirection: 'column',
+                  transition: 'background 0.2s ease, border-color 0.2s ease',
                 }}
               >
                 {/* Row 1: Theme [ Dark | Light ] */}
@@ -1001,17 +670,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '16px 0',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                    borderBottom: `1px solid ${tokens.colors.borderSubtle}`,
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f4f4f5' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: tokens.colors.textPrimary }}>
                     Theme
                   </div>
 
                   <div
                     style={{
-                      background: 'rgba(0, 0, 0, 0.35)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      background: tokens.colors.segmentedTrackBg,
+                      border: `1px solid ${tokens.colors.borderSubtle}`,
                       borderRadius: 9999,
                       padding: 3,
                       display: 'inline-flex',
@@ -1028,8 +697,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             height: 26,
                             borderRadius: 9999,
                             border: 'none',
-                            background: isActive ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
-                            color: isActive ? '#ffffff' : '#71717a',
+                            background: isActive ? tokens.colors.segmentedActiveBg : 'transparent',
+                            color: isActive ? tokens.colors.segmentedActiveText : tokens.colors.textMuted,
+                            boxShadow: isActive && !tokens.isDark ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
                             fontSize: 12,
                             fontWeight: isActive ? 600 : 400,
                             padding: '0 14px',
@@ -1052,10 +722,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '16px 0',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                    borderBottom: `1px solid ${tokens.colors.borderSubtle}`,
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f4f4f5' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: tokens.colors.textPrimary }}>
                     Accent color
                   </div>
 
@@ -1087,7 +757,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             position: 'relative',
                             transition: 'all 0.15s ease',
                             boxShadow: isSelected
-                              ? `0 0 0 2px #212124, 0 0 0 4px ${color.hex}`
+                              ? `0 0 0 2px ${tokens.colors.bgSubCard}, 0 0 0 4px ${color.hex}`
                               : 'none',
                           }}
                         />
@@ -1103,17 +773,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '16px 0',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                    borderBottom: `1px solid ${tokens.colors.borderSubtle}`,
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f4f4f5' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: tokens.colors.textPrimary }}>
                     Sidebar position
                   </div>
 
                   <div
                     style={{
-                      background: 'rgba(0, 0, 0, 0.35)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      background: tokens.colors.segmentedTrackBg,
+                      border: `1px solid ${tokens.colors.borderSubtle}`,
                       borderRadius: 9999,
                       padding: 3,
                       display: 'inline-flex',
@@ -1130,8 +800,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             height: 26,
                             borderRadius: 9999,
                             border: 'none',
-                            background: isActive ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
-                            color: isActive ? '#ffffff' : '#71717a',
+                            background: isActive ? tokens.colors.segmentedActiveBg : 'transparent',
+                            color: isActive ? tokens.colors.segmentedActiveText : tokens.colors.textMuted,
+                            boxShadow: isActive && !tokens.isDark ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
                             fontSize: 12,
                             fontWeight: isActive ? 600 : 400,
                             padding: '0 12px',
@@ -1156,14 +827,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     padding: '16px 0',
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f4f4f5' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: tokens.colors.textPrimary }}>
                     Sidebar icon size
                   </div>
 
                   <div
                     style={{
-                      background: 'rgba(0, 0, 0, 0.35)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      background: tokens.colors.segmentedTrackBg,
+                      border: `1px solid ${tokens.colors.borderSubtle}`,
                       borderRadius: 9999,
                       padding: 3,
                       display: 'inline-flex',
@@ -1180,8 +851,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             height: 26,
                             borderRadius: 9999,
                             border: 'none',
-                            background: isActive ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
-                            color: isActive ? '#ffffff' : '#71717a',
+                            background: isActive ? tokens.colors.segmentedActiveBg : 'transparent',
+                            color: isActive ? tokens.colors.segmentedActiveText : tokens.colors.textMuted,
+                            boxShadow: isActive && !tokens.isDark ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
                             fontSize: 12,
                             fontWeight: isActive ? 600 : 400,
                             padding: '0 12px',
@@ -1199,29 +871,30 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
             )}
 
-            {/* ================= VIEW: BACKUP (Screenshot 3) ================= */}
+            {/* ================= VIEW: BACKUP ================= */}
             {activeTab === 'backup' && (
               <div
                 style={{
-                  background: '#212124',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                  background: tokens.colors.bgSubCard,
+                  border: `1px solid ${tokens.colors.borderSubtle}`,
                   borderRadius: 12,
                   padding: '8px 20px',
                   display: 'flex',
                   flexDirection: 'column',
+                  transition: 'background 0.2s ease, border-color 0.2s ease',
                 }}
               >
-                {/* Row 1: Export settings (Screenshot 3: 📥 Export) */}
+                {/* Row 1: Export settings */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '18px 0',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                    borderBottom: `1px solid ${tokens.colors.borderSubtle}`,
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f4f4f5' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: tokens.colors.textPrimary }}>
                     Export settings
                   </div>
 
@@ -1230,9 +903,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     style={{
                       height: 32,
                       borderRadius: 9999,
-                      background: 'rgba(255, 255, 255, 0.06)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      color: '#e4e4e7',
+                      background: tokens.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)',
+                      border: `1px solid ${tokens.colors.borderSubtle}`,
+                      color: tokens.colors.textPrimary,
                       fontSize: 12.5,
                       fontWeight: 500,
                       padding: '0 16px',
@@ -1243,12 +916,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       transition: 'all 0.15s ease',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                      e.currentTarget.style.color = '#ffffff';
+                      e.currentTarget.style.background = tokens.colors.hoverBg;
                     }}
                     onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                      e.currentTarget.style.color = '#e4e4e7';
+                      e.currentTarget.style.background = tokens.isDark
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : 'rgba(0, 0, 0, 0.05)';
                     }}
                   >
                     <Download size={13} />
@@ -1256,7 +929,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   </button>
                 </div>
 
-                {/* Row 2: Import settings (Screenshot 3: 📤 Import + Overwrites matching values...) */}
+                {/* Row 2: Import settings */}
                 <div
                   style={{
                     display: 'flex',
@@ -1266,10 +939,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f4f4f5' }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: tokens.colors.textPrimary }}>
                       Import settings
                     </div>
-                    <div style={{ fontSize: 12.5, color: '#a1a1aa', marginTop: 4 }}>
+                    <div style={{ fontSize: 12.5, color: tokens.colors.textSecondary, marginTop: 4 }}>
                       Overwrites matching values; everything else is kept.
                     </div>
                   </div>
@@ -1287,9 +960,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       style={{
                         height: 32,
                         borderRadius: 9999,
-                        background: 'rgba(255, 255, 255, 0.06)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        color: '#e4e4e7',
+                        background: tokens.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)',
+                        border: `1px solid ${tokens.colors.borderSubtle}`,
+                        color: tokens.colors.textPrimary,
                         fontSize: 12.5,
                         fontWeight: 500,
                         padding: '0 16px',
@@ -1300,12 +973,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         transition: 'all 0.15s ease',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                        e.currentTarget.style.color = '#ffffff';
+                        e.currentTarget.style.background = tokens.colors.hoverBg;
                       }}
                       onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                        e.currentTarget.style.color = '#e4e4e7';
+                        e.currentTarget.style.background = tokens.isDark
+                          ? 'rgba(255, 255, 255, 0.06)'
+                          : 'rgba(0, 0, 0, 0.05)';
                       }}
                     >
                       <Upload size={13} />
@@ -1342,8 +1015,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 )}
               </div>
             )}
-
-
           </div>
         </div>
       </div>

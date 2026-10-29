@@ -1,13 +1,13 @@
-export type LicenseStatus = 'trial' | 'active' | 'expired' | 'revoked';
+export type LicenseStatus = 'free' | 'active';
 
-export type LicensePlan = 'trial' | 'pro' | 'lifetime' | 'team';
+export type LicensePlan = 'free' | 'lifetime' | 'pro' | 'trial';
 
 export interface TrialState {
-  startedAt: number; // timestamp in ms
-  expiresAt: number; // timestamp in ms (startedAt + 7 days)
-  lastValidatedAt: number; // monotonicity check timestamp
-  machineId: string; // unique anonymous installation ID
-  signature: string; // tamper protection hash
+  startedAt?: number;
+  expiresAt?: number;
+  lastValidatedAt?: number;
+  machineId?: string;
+  signature?: string;
 }
 
 export interface LicenseState {
@@ -16,11 +16,11 @@ export interface LicenseState {
   licenseKey?: string;
   licenseInstanceId?: string;
   activatedAt?: number;
-  expiresAt?: number; // for subscriptions or trial
+  expiresAt?: number;
   email?: string;
   deviceLimit?: number;
-  machineId: string;
-  trial: TrialState;
+  machineId?: string;
+  trial?: TrialState;
 }
 
 export type ThemePreference = 'dark' | 'light';
