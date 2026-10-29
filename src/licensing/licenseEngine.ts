@@ -177,7 +177,7 @@ export function exportSettingsToJson(
   extraData?: Record<string, any>
 ): string {
   const exportPayload = {
-    version: '1.2.2',
+    version: '1.2.3',
     exportedAt: new Date().toISOString(),
     preferences,
     ...extraData,

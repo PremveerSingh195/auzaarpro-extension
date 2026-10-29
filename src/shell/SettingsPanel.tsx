@@ -558,7 +558,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         border: `1px solid ${tokens.colors.borderSubtle}`,
                       }}
                     >
-                      v1.2.2
+                      v1.2.3
                     </div>
                   </div>
 
