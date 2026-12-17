@@ -30,6 +30,7 @@ import {
 } from '../tools/pinManager';
 import { usePreferences } from '../licensing/preferencesManager';
 import { getShadowRootMount } from '../tools/screenshot/portalHelper';
+import { SponsorButton } from './SponsorButton';
 
 interface ToolsCatalogProps {
   activeToolId: string;
@@ -223,38 +224,42 @@ export const ToolsCatalog: React.FC<ToolsCatalogProps> = ({
                   marginLeft: 8,
                 }}
               >
-                Browse and pin 47 utilities
+                All 47 utilities · 100% Free
               </span>
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            title="Close"
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 6,
-              background: 'transparent',
-              border: 'none',
-              color: tokens.colors.textSecondary,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = tokens.colors.hoverBg;
-              e.currentTarget.style.color = tokens.colors.textPrimary;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'transparent';
-              e.currentTarget.style.color = tokens.colors.textSecondary;
-            }}
-          >
-            <X size={16} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <SponsorButton variant="compact-pill" isDark={tokens.isDark} />
+
+            <button
+              onClick={onClose}
+              title="Close"
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 6,
+                background: 'transparent',
+                border: 'none',
+                color: tokens.colors.textSecondary,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = tokens.colors.hoverBg;
+                e.currentTarget.style.color = tokens.colors.textPrimary;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.color = tokens.colors.textSecondary;
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         {/* Top Pinned Filter Controls (Search + Category Filter Pills) */}

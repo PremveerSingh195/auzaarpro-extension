@@ -413,9 +413,8 @@ export function triggerCsvDownload(emails: DiscoveredEmail[], domainName = 'webs
 }
 
 /**
- * Domain discovery search handler
- * Queries backend licensing / discovery endpoint or third party if configured.
- * Otherwise returns structured feedback without fabricating mock data.
+ * Local domain discovery search handler.
+ * Filters discovered page emails by domain without external paid API dependencies.
  */
 export async function searchEmailsForDomain(
   rawDomain: string,
@@ -432,51 +431,12 @@ export async function searchEmailsForDomain(
     };
   }
 
-  // 1. Check if we already have emails from this domain in the current scan
+  // Match emails from this domain in the current scan
   const targetDomainBadge = '@' + cleanDomain;
   const localMatches = existingEmails.filter(
     (e) => e.domain.toLowerCase() === targetDomainBadge.toLowerCase()
   );
 
-  // 2. Check for configured backend email discovery service
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
-
-    const response = await fetch(`https://api.superdev.io/api/v1/emails/domain-search?domain=${encodeURIComponent(cleanDomain)}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      signal: controller.signal,
-    }).catch(() => null);
-
-    clearTimeout(timeout);
-
-    if (response && response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data.emails)) {
-        const discovered = data.emails.map((e: any, idx: number) => ({
-          id: `domain-${cleanDomain}-${idx}`,
-          email: e.email || e,
-          domain: targetDomainBadge,
-          sources: ['domain' as EmailSource],
-          contextSnippet: e.title || `Domain record from ${cleanDomain}`,
-          pageUrl: `https://${cleanDomain}`,
-          count: 1,
-          firstDiscoveredAt: Date.now(),
-        }));
-
-        return {
-          success: true,
-          emails: discovered,
-          message: `Discovered ${discovered.length} email(s) for ${cleanDomain}.`,
-        };
-      }
-    }
-  } catch {}
-
-  // If no external backend configured or server is offline, return local page findings
   if (localMatches.length > 0) {
     return {
       success: true,
@@ -488,6 +448,6 @@ export async function searchEmailsForDomain(
   return {
     success: true,
     emails: [],
-    message: `No public emails discovered for domain "${cleanDomain}". (Configure external Hunter.io or API key in Settings for deeper domain lookups).`,
+    message: `No public emails found for domain "${cleanDomain}" on the current page.`,
   };
 }

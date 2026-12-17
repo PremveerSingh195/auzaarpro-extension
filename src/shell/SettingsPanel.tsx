@@ -4,15 +4,16 @@ import {
   Settings,
   X,
   Pin,
-  User,
+  Sparkles,
   LayoutGrid,
   HardDrive,
   Upload,
   Check,
   Download,
   AlertCircle,
-  Sliders,
+  Heart,
 } from 'lucide-react';
+import { SponsorButton } from './SponsorButton';
 import { getShadowRootMount } from '../tools/screenshot/portalHelper';
 import {
   ExtensionPreferences,
@@ -52,6 +53,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 }) => {
   // Navigation
   const [activeTab, setActiveTab] = useState<string>(() => {
+    if (initialTab === 'overview') return 'account';
     return ['account', 'appearance', 'backup'].includes(initialTab) ? initialTab : 'account';
   });
 
@@ -353,14 +355,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     }
                   }}
                 >
-                  <User
+                  <Sparkles
                     size={16}
                     style={{
                       color: activeTab === 'account' ? tokens.accentHex : tokens.colors.textSecondary,
                       flexShrink: 0,
                     }}
                   />
-                  <span>Account</span>
+                  <span>Overview</span>
                 </button>
 
                 {/* Appearance Tab */}
@@ -449,6 +451,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   <span>Backup</span>
                 </button>
               </div>
+            </div>
+
+            {/* Bottom Sponsor Card in Sidebar */}
+            <div style={{ paddingTop: 10 }}>
+              <SponsorButton variant="sidebar-card" isDark={tokens.isDark} />
             </div>
           </div>
 
@@ -558,7 +565,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         border: `1px solid ${tokens.colors.borderSubtle}`,
                       }}
                     >
-                      v1.2.3
+                      v1.2.4
                     </div>
                   </div>
 
@@ -646,6 +653,54 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       <span>Zero Restrictions</span>
                     </div>
                   </div>
+                </div>
+
+                {/* 3. Sponsor / Support Card */}
+                <div
+                  style={{
+                    background: tokens.colors.bgSubCard,
+                    border: '1px solid rgba(236, 72, 153, 0.25)',
+                    borderRadius: 12,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    flexWrap: 'wrap',
+                    transition: 'background 0.2s ease, border-color 0.2s ease',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: tokens.colors.textPrimary,
+                      }}
+                    >
+                      <Heart
+                        size={15}
+                        fill={tokens.isDark ? '#f472b6' : '#db2777'}
+                        color={tokens.isDark ? '#f472b6' : '#db2777'}
+                      />
+                      <span>Support Auzaar Pro</span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        color: tokens.colors.textSecondary,
+                        lineHeight: 1.5,
+                        marginTop: 4,
+                      }}
+                    >
+                      Auzaar Pro is 100% free forever with no subscriptions or paywalls. If it saves you time, consider sponsoring ongoing development on GitHub.
+                    </div>
+                  </div>
+
+                  <SponsorButton variant="cta" isDark={tokens.isDark} />
                 </div>
               </>
             )}

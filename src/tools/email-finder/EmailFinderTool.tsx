@@ -159,7 +159,7 @@ export const EmailFinderTool: React.FC<EmailFinderToolProps> = ({
     setDomainSearchState({
       isSearching: false,
       searchedDomain: domainSearchQuery.trim(),
-      provider: 'backend',
+      provider: 'local',
       error: result.error || null,
     });
 

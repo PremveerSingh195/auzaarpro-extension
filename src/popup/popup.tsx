@@ -16,6 +16,7 @@ import {
   togglePinTool,
   subscribeToPinnedTools,
 } from '../tools/pinManager';
+import { SponsorButton } from '../shell/SponsorButton';
 import './popup.css';
 
 export const Popup: React.FC = () => {
@@ -117,10 +118,17 @@ export const Popup: React.FC = () => {
           <img className="popup-logo" src="icons/icon48.png" alt="Auzaar Pro" />
           <div className="popup-brand">
             Auzaar Pro
-            <span className="popup-badge">Suite</span>
+            <span className="popup-badge">100% Free</span>
           </div>
         </div>
-        <span style={{ fontSize: 11, color: '#64748b' }}>v1.2.3</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <SponsorButton
+            variant="compact-pill"
+            isDark={true}
+            onAfterClick={() => window.close()}
+          />
+          <span style={{ fontSize: 11, color: '#64748b' }}>v1.2.4</span>
+        </div>
       </div>
 
       {/* 2. Top Action & Search */}

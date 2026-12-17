@@ -8,6 +8,44 @@ import {
 
 export const TRIAL_DURATION_DAYS = 7;
 export const TRIAL_DURATION_MS = TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
+export const SPONSOR_URL = 'https://github.com/sponsors/PremveerSingh195';
+
+/**
+ * Opens the GitHub Sponsors page in a new browser tab.
+ * Works across popup pages (chrome.tabs), content scripts (background OPEN_TAB),
+ * and standard web/test environments (window.open).
+ */
+export function openSponsorPage(url: string = SPONSOR_URL): void {
+  if (!url || !url.startsWith('https://')) return;
+
+  try {
+    if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
+      chrome.tabs.create({ url, active: true }, () => {
+        if (chrome.runtime?.lastError && typeof window !== 'undefined') {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      });
+      return;
+    }
+
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+      chrome.runtime.sendMessage({ type: 'OPEN_TAB', url, active: true }, (res) => {
+        if (chrome.runtime?.lastError || res?.error) {
+          if (typeof window !== 'undefined') {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        }
+      });
+      return;
+    }
+  } catch {
+    // Fall back to window.open if Chrome extension APIs are unavailable
+  }
+
+  if (typeof window !== 'undefined' && typeof window.open === 'function') {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
 
 export const DEFAULT_PREFERENCES: ExtensionPreferences = {
   theme: 'dark',
@@ -177,7 +215,7 @@ export function exportSettingsToJson(
   extraData?: Record<string, any>
 ): string {
   const exportPayload = {
-    version: '1.2.3',
+    version: '1.2.4',
     exportedAt: new Date().toISOString(),
     preferences,
     ...extraData,

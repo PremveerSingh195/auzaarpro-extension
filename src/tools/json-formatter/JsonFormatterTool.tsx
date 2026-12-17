@@ -735,7 +735,7 @@ export const JsonFormatterTool: React.FC<JsonFormatterToolProps> = ({
                 }}
               >
                 <Sparkles size={11} />
-                SuperDev
+                Auzaar Pro
               </div>
             </div>
           </div>

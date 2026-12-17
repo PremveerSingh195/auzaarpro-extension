@@ -81,6 +81,7 @@ import {
   DEFAULT_PINNED_TOOLS,
 } from '../tools/pinManager';
 import { ToolsCatalog } from './ToolsCatalog';
+import { SponsorButton } from './SponsorButton';
 
 export interface SidebarProps {
   isOpen: boolean;
@@ -679,6 +680,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   Auzaar Pro
                 </span>
+                <span
+                  style={{
+                    fontSize: 9.5,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    color: '#34d399',
+                    background: 'rgba(16, 185, 129, 0.14)',
+                    border: '1px solid rgba(16, 185, 129, 0.32)',
+                    padding: '1px 6px',
+                    borderRadius: 9999,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  Free
+                </span>
               </div>
 
               {/* Collapse Chevron Button */}
@@ -918,123 +935,133 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </div>
 
-            {/* Fixed Bottom Section: Settings */}
-            {filteredTools.some((t) => t.section === 'inspect') && (
-              <div
-                style={{
-                  flexShrink: 0,
-                  marginTop: 'auto',
-                  paddingTop: 6,
-                  borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 1,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    color: '#64748b',
-                    letterSpacing: '0.06em',
-                    padding: '2px 8px 4px 8px',
-                  }}
-                >
-                  SETTINGS
+            {/* Fixed Bottom Section: Settings & Sponsor */}
+            <div
+              style={{
+                flexShrink: 0,
+                marginTop: 'auto',
+                paddingTop: 6,
+                borderTop: `1px solid ${tokens.colors.border}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+              }}
+            >
+              {filteredTools.some((t) => t.section === 'inspect') && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <div
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      color: tokens.colors.textMuted,
+                      letterSpacing: '0.06em',
+                      padding: '2px 8px 4px 8px',
+                    }}
+                  >
+                    SETTINGS
+                  </div>
+
+                  {filteredTools
+                    .filter((t) => t.section === 'inspect')
+                    .map((tool) => {
+                      const IconComp = tool.icon;
+                      const isHovered = hoveredToolId === tool.id;
+                      const isActive = activeToolId === tool.id;
+                      const filteredIndex = filteredTools.findIndex((t) => t.id === tool.id);
+                      const isSelected = selectedIndex === filteredIndex;
+
+                      return (
+                        <button
+                          key={tool.id}
+                          id={`tool-option-${tool.id}`}
+                          role="option"
+                          aria-selected={isSelected}
+                          ref={isSelected ? selectedItemRef : null}
+                          onClick={() => handleToolClick(tool.id)}
+                          onMouseEnter={() => {
+                            setHoveredToolId(tool.id);
+                          }}
+                          onMouseLeave={() => setHoveredToolId(null)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            height: itemHeight,
+                            padding: '0 8px',
+                            borderRadius: 8,
+                            border: isSelected
+                              ? `1px solid ${tokens.accentAlpha(0.45)}`
+                              : '1px solid transparent',
+                            background: isActive
+                              ? tokens.accentAlpha(0.22)
+                              : isSelected
+                              ? tokens.accentAlpha(0.16)
+                              : isHovered
+                              ? tokens.colors.hoverBg
+                              : 'transparent',
+                            color: isActive || isSelected ? tokens.colors.textPrimary : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'background 0.12s ease, color 0.12s ease, border-color 0.12s ease',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                            <IconComp
+                              size={itemIconSize}
+                              strokeWidth={1.8}
+                              color={isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted}
+                              style={{
+                                flexShrink: 0,
+                                color: isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted,
+                                transition: 'color 0.12s ease',
+                              }}
+                            />
+                            <span
+                              style={{
+                                fontSize: 12.5,
+                                fontWeight: isSelected || isActive ? 600 : 500,
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {tool.name}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 600,
+                                color: tokens.accentHex,
+                                fontFamily: 'monospace',
+                                padding: '1px 5px',
+                                borderRadius: 4,
+                                background: tokens.accentAlpha(0.18),
+                                border: `1px solid ${tokens.accentAlpha(0.3)}`,
+                                flexShrink: 0,
+                              }}
+                            >
+                              ↵
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                 </div>
+              )}
 
-                {filteredTools
-                  .filter((t) => t.section === 'inspect')
-                  .map((tool) => {
-                    const IconComp = tool.icon;
-                    const isHovered = hoveredToolId === tool.id;
-                    const isActive = activeToolId === tool.id;
-                    const filteredIndex = filteredTools.findIndex((t) => t.id === tool.id);
-                    const isSelected = selectedIndex === filteredIndex;
-
-                    return (
-                      <button
-                        key={tool.id}
-                        id={`tool-option-${tool.id}`}
-                        role="option"
-                        aria-selected={isSelected}
-                        ref={isSelected ? selectedItemRef : null}
-                        onClick={() => handleToolClick(tool.id)}
-                        onMouseEnter={() => {
-                          setHoveredToolId(tool.id);
-                        }}
-                        onMouseLeave={() => setHoveredToolId(null)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          width: '100%',
-                          height: itemHeight,
-                          padding: '0 8px',
-                          borderRadius: 8,
-                          border: isSelected
-                            ? `1px solid ${tokens.accentAlpha(0.45)}`
-                            : '1px solid transparent',
-                          background: isActive
-                            ? tokens.accentAlpha(0.22)
-                            : isSelected
-                            ? tokens.accentAlpha(0.16)
-                            : isHovered
-                            ? tokens.colors.hoverBg
-                            : 'transparent',
-                          color: isActive || isSelected ? tokens.colors.textPrimary : isHovered ? tokens.colors.textPrimary : tokens.colors.textSecondary,
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          transition: 'background 0.12s ease, color 0.12s ease, border-color 0.12s ease',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                          <IconComp
-                            size={itemIconSize}
-                            strokeWidth={1.8}
-                            color={isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted}
-                            style={{
-                              flexShrink: 0,
-                              color: isActive || isSelected ? tokens.accentHex : isHovered ? tokens.colors.textPrimary : tokens.colors.textMuted,
-                              transition: 'color 0.12s ease',
-                            }}
-                          />
-                          <span
-                            style={{
-                              fontSize: 12.5,
-                              fontWeight: isSelected || isActive ? 600 : 500,
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}
-                          >
-                            {tool.name}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <span
-                            style={{
-                              fontSize: 10,
-                              fontWeight: 600,
-                              color: tokens.accentHex,
-                              fontFamily: 'monospace',
-                              padding: '1px 5px',
-                              borderRadius: 4,
-                              background: tokens.accentAlpha(0.18),
-                              border: `1px solid ${tokens.accentAlpha(0.3)}`,
-                              flexShrink: 0,
-                            }}
-                          >
-                            ↵
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
-            )}
+              <SponsorButton
+                variant="row"
+                isDark={tokens.isDark}
+                itemHeight={itemHeight}
+                itemIconSize={itemIconSize}
+                label="Sponsor"
+              />
+            </div>
           </div>
         ) : (
           /* ================= COMPACT DOCK MODE ================= */
@@ -1227,6 +1254,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     background: tokens.colors.border,
                     margin: '2px 0',
                   }}
+                />
+
+                {/* Sponsor Button */}
+                <SponsorButton
+                  variant="icon"
+                  isDark={tokens.isDark}
+                  size={btnSize}
+                  iconSize={iconPixels}
                 />
 
                 {/* Settings Button */}
@@ -1475,6 +1510,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   margin: '0 2px',
                   flexShrink: 0,
                 }}
+              />
+
+              {/* Sponsor Button */}
+              <SponsorButton
+                variant="icon"
+                isDark={tokens.isDark}
+                size={btnSize}
+                iconSize={iconPixels}
               />
 
               {/* Settings Button */}

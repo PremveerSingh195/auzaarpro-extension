@@ -16,7 +16,7 @@ export interface DomainDrafts {
 }
 
 export const DEFAULT_TEMPLATES: Record<InjectionType, string> = {
-  javascript: `// Runs in the page's main world\nconsole.log('hello from SuperDev');`,
+  javascript: `// Runs in the page's main world\nconsole.log('hello from Auzaar Pro');`,
   css: `/* Injected CSS rules */\nbody {\n  \n}`,
   html: `<!-- Appended to body -->\n<div id="custom-banner">\n  \n</div>`,
 };

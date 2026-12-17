@@ -1,7 +1,10 @@
 # 🛠️ Auzaar Pro · All-in-One Developer Tools
 
-> **One Extension, Infinite Developer Superpowers.**  
-> Inspired by the architecture of **SuperDev Pro**, **Auzaar Pro** is a modular browser developer and productivity toolbar built with **React 19, TypeScript, and Vite**, completely encapsulated in an isolated **Shadow DOM**.
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-PremveerSingh195-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/PremveerSingh195)
+[![100% Free](https://img.shields.io/badge/Price-100%25%20Free-22c55e?style=for-the-badge)](https://github.com/sponsors/PremveerSingh195)
+
+> **100% Free Forever — All 47 Tools Unlocked.**  
+> Inspired by the architecture of **SuperDev Pro**, **Auzaar Pro** is a completely free, privacy-first modular browser developer and productivity toolbar built with **React 19, TypeScript, and Vite**, encapsulated in an isolated **Shadow DOM** with zero paywalls, trials, or license keys.
 
 ---
 
@@ -205,4 +208,14 @@ auzaarpro-extension/
 │   └── utils/
 └── dist/                     # Ready-to-load Chrome Extension
 ```
+
+---
+
+## 💖 Sponsor Auzaar Pro
+
+**Auzaar Pro** is 100% free for everyone — all 47 tools are unlocked with zero subscriptions, trials, or paywalls.  
+If this extension helps you build faster, consider supporting ongoing development and maintenance:
+
+👉 **[Sponsor on GitHub (@PremveerSingh195)](https://github.com/sponsors/PremveerSingh195)**
+
 # auzaarpro-extension

@@ -7,13 +7,14 @@
 
 **Auzaar Pro – 47-in-1 Developer & Browser Productivity Toolbox**
 
-Supercharge your workflow with 47 professional developer, design, SEO, web scraping, and productivity tools in a single, high-performance Chrome extension.
+Supercharge your workflow with 47 professional developer, design, SEO, web scraping, and productivity tools in a single, 100% free, high-performance Chrome extension.
 
 Tired of juggling 20+ extensions that slow down your browser, consume memory, and clutter your toolbar? Auzaar Pro replaces them all with an all-in-one modular toolbox running inside an isolated Shadow DOM. From responsive multi-device previews and screenshot markup to WCAG accessibility audits, CORS-free API testing, visual scraping, and integrated AI assistance — everything is one keystroke away (`⌘K` or `Ctrl+K`).
 
 ────────────────────────
 🌟 WHY DEVELOPERS & DESIGNERS CHOOSE AUZAAR PRO
 ────────────────────────
+• 100% Free Forever: All 47 tools are completely unlocked with no subscriptions, trials, ads, or license keys.
 • 47 Tools in 1 Extension: Replaces dozens of single-purpose extensions to save system RAM and CPU.
 • Instant ⌘K Command Palette: Fast fuzzy search opens any tool, shortcut, or category in milliseconds.
 • Pin Favorite Tools: Pin go-to utilities to your top bar and floating compact dock for 1-click access.
@@ -208,6 +209,7 @@ Auzaar Pro is built on a strict privacy-first architecture:
 ────────────────────────
 💬 SUPPORT & FEEDBACK
 ────────────────────────
-We actively maintain Auzaar Pro with frequent tool additions and performance updates.
+We actively maintain Auzaar Pro as a 100% free extension with frequent tool additions and performance updates.
 Questions, feedback, or feature requests? Contact our team:
 📧 Support Email: submitlaunch@gmail.com
+💖 Sponsor Development: https://github.com/sponsors/PremveerSingh195

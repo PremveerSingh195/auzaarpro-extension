@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   formatStatusDisplay,
   canAccessTool,
@@ -9,7 +11,10 @@ import {
   calculateRemainingTrialTime,
   initOrValidateTrial,
   DEFAULT_PREFERENCES,
+  SPONSOR_URL,
+  openSponsorPage,
 } from './src/licensing/licenseEngine.ts';
+import { SponsorButton } from './src/shell/SponsorButton.tsx';
 import { TOOLBOX_TOOLS } from './src/tools/registry.ts';
 
 console.log('🧪 Starting Auzaar Pro Free Edition & Settings Test Suite...\n');
@@ -99,5 +104,75 @@ const badImport = importSettingsFromJson('{ malformed json');
 assert.equal(badImport.success, false);
 assert.ok(badImport.error?.includes('Failed to parse'));
 console.log('  ✓ Export and import settings serialized and deserialized accurately');
+
+// ==========================================
+// 5. GitHub Sponsors URL & SponsorButton Tests
+// ==========================================
+console.log('\n--- 5. GitHub Sponsors Link & Component Tests ---');
+
+assert.equal(SPONSOR_URL, 'https://github.com/sponsors/PremveerSingh195');
+
+// Test chrome.tabs.create path (popup context)
+const origChrome = globalThis.chrome;
+const origWindow = globalThis.window;
+
+let tabCreatedArgs = null;
+globalThis.chrome = {
+  runtime: {},
+  tabs: {
+    create: (opts, cb) => {
+      tabCreatedArgs = opts;
+      cb?.();
+    },
+  },
+};
+openSponsorPage();
+assert.deepEqual(tabCreatedArgs, { url: SPONSOR_URL, active: true });
+
+// Test chrome.runtime.sendMessage path (content script context)
+let sentMsg = null;
+globalThis.chrome = {
+  runtime: {
+    sendMessage: (msg, cb) => {
+      sentMsg = msg;
+      cb?.({ success: true });
+    },
+  },
+};
+openSponsorPage();
+assert.deepEqual(sentMsg, { type: 'OPEN_TAB', url: SPONSOR_URL, active: true });
+
+// Test window.open fallback
+let openedWindowArgs = null;
+globalThis.chrome = undefined;
+globalThis.window = {
+  open: (...args) => {
+    openedWindowArgs = args;
+  },
+};
+openSponsorPage();
+assert.deepEqual(openedWindowArgs, [SPONSOR_URL, '_blank', 'noopener,noreferrer']);
+
+// Test non-https URL guard
+openedWindowArgs = null;
+openSponsorPage('javascript:alert(1)');
+assert.equal(openedWindowArgs, null);
+
+globalThis.chrome = origChrome;
+globalThis.window = origWindow;
+console.log('  ✓ openSponsorPage handles popup, content-script, web fallback, and URL validation');
+
+// Render all SponsorButton variants via React SSR
+const variants = ['compact-pill', 'icon', 'row', 'sidebar-card', 'cta'];
+for (const variant of variants) {
+  const html = renderToStaticMarkup(React.createElement(SponsorButton, { variant, isDark: true }));
+  assert.ok(
+    html.includes(`href="${SPONSOR_URL}"`),
+    `Variant "${variant}" must link to ${SPONSOR_URL}`
+  );
+  assert.ok(html.includes('target="_blank"'), `Variant "${variant}" must open in new tab`);
+  assert.ok(html.includes('rel="noopener noreferrer"'), `Variant "${variant}" must have noopener noreferrer`);
+}
+console.log(`  ✓ SponsorButton renders cleanly across all ${variants.length} variants with GitHub Sponsors URL`);
 
 console.log('\n🎉 ALL FREE EDITION & SETTINGS TESTS PASSED SUCCESSFULLY! 🚀');
